@@ -1,8 +1,8 @@
 {
- "v": "1.3",
- "code": 4,
- "url": "https://github.com/giannipietroterzo-code/mybattery/releases/download/guscio-1.3/MyBattery.apk",
- "size": 72587,
- "sha256": "60a6b45f9113292791cd74fc03130a5b553373f131cfcaf1f9267ca3bdac286f",
- "note": "Impaginazione giusta (niente fasce nere doppie in alto e in basso); abbinamento per fuori casa con un link copiato; senza WiFi apre subito la app da fuori casa."
+ "v": "1.4",
+ "code": 5,
+ "url": "https://github.com/giannipietroterzo-code/mybattery/releases/download/guscio-1.4/MyBattery.apk",
+ "size": 70566,
+ "sha256": "7e51476b9c3cae05ba830aeb1a395aba1cb890723096725ea8faffcfe5fc51f7",
+ "note": "Si installa di nuovo (tolto il permesso di installare app che faceva dire «App non installata»); gli aggiornamenti si scaricano dal browser."
 }
