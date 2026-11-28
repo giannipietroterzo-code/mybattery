@@ -1,8 +1,8 @@
 {
- "v": "1.4",
- "code": 5,
- "url": "https://github.com/giannipietroterzo-code/mybattery/releases/download/guscio-1.4/MyBattery.apk",
- "size": 70566,
- "sha256": "7e51476b9c3cae05ba830aeb1a395aba1cb890723096725ea8faffcfe5fc51f7",
- "note": "Si installa di nuovo (tolto il permesso di installare app che faceva dire «App non installata»); gli aggiornamenti si scaricano dal browser."
+ "v": "1.5",
+ "code": 6,
+ "url": "https://github.com/giannipietroterzo-code/mybattery/releases/download/guscio-1.5/MyBattery.apk",
+ "size": 72808,
+ "sha256": "90bfbfaa2c14bc9d4152489ecf97b6bfafb573c494f5e270dcab63580efebd23",
+ "note": "Fuori casa niente radar: la app da fuori casa si apre subito (col WiFi dopo 3 secondi al massimo), e se esci di casa con la app aperta ci passa da sola."
 }
