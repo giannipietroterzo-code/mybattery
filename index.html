@@ -1934,8 +1934,11 @@ button.tdy-top{cursor:pointer}
     <span class="set-lbl">Carica sotto il</span>
     <fieldset class="seg" id="set-allow"><legend>Allarme carica bassa</legend>
       <label><input type="radio" name="alLow" value="10"><span>10%</span></label>
+      <label><input type="radio" name="alLow" value="15"><span>15%</span></label>
       <label><input type="radio" name="alLow" value="20"><span>20%</span></label>
+      <label><input type="radio" name="alLow" value="25"><span>25%</span></label>
       <label><input type="radio" name="alLow" value="30"><span>30%</span></label>
+      <label><input type="radio" name="alLow" value="35"><span>35%</span></label>
       <label><input type="radio" name="alLow" value="40"><span>40%</span></label>
     </fieldset>
     <span class="set-lbl">Celle sbilanciate oltre</span>
@@ -2039,7 +2042,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.82"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.83"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -2066,7 +2069,7 @@ const MSG = {
   CELL_SPREAD: () => ["Celle sbilanciate", `Oltre la soglia di ${S.alDiff} mV. Il BMS bilancia vicino al pieno: se non scende, controlla.`],
   BAT_HOT:     ["Batteria calda", "Controlla la ventilazione dell'armadio."],
   BAT_COLD:    ["Troppo freddo per caricare", "Sotto 0 °C le LiFePO4 non si caricano: il BMS ferma la carica."],
-  BANK_LOW:    () => ["Carica bassa", `Sotto la soglia del ${S.alLow}% che hai scelto. Riduci i consumi.`],
+  BANK_LOW:    () => ["Carica bassa", `Sotto il ${S.alLow}%: riduci i consumi.`],
   INV_NEAR:    () => ["Vicino allo stacco dell'inverter", `L'inverter stacca a ${S.inv} V: quando succede, l'ATS porta la casa su Enel da solo.`],
   INV_RISK:    ["L'inverter potrebbe staccare", "Se stacca, l'ATS porta la casa su Enel da solo. Per risparmiare le batterie puoi portarla prima su Enel."],
   INV_CUT:     ["L'inverter ha staccato", "L'ATS ha portato la casa su Enel: torna su solare quando l'inverter riparte."],
@@ -2515,7 +2518,7 @@ const planeSig = () => planes().map(p => `${p.addr}:${p.key}:${p.kwp}`).join(","
 const SKEY = "mybattery.settings";
 const AL_BOOL = ["alTemp", "alOff", "alFc", "alTip", "alPv", "aoOn"]; // caselle sì/no (allarmi e, dalla 1.93, lo spegnimento automatico dell'uscita)
 const AZ8 = [["N", 180], ["NE", -135], ["E", -90], ["SE", -45], ["S", 0], ["SO", 45], ["O", 90], ["NO", 135]]; // azimut da sud, + verso ovest
-const OPT = { poll: [2,5,10,30], inv: [46,47,48,49,50], log: [15,30,45,60], tilt: [10,20,30,40,50], alLow: [10,20,30,40], alDiff: [50,80,120], balMa: [50,100,150,200], aoBack: [0,10,20,30,100], aoWarn: [0,15,30,60,120] };
+const OPT = { poll: [2,5,10,30], inv: [46,47,48,49,50], log: [15,30,45,60], tilt: [10,20,30,40,50], alLow: [10,15,20,25,30,35,40], alDiff: [50,80,120], balMa: [50,100,150,200], aoBack: [0,10,20,30,100], aoWarn: [0,15,30,60,120] };
 const DEF = { poll: 5, inv: 48, wnd: [[1794878400, null]], log: 30, tilt: 30, alLow: 20, alDiff: 80, balMa: 100, alTemp: true, alOff: true, alFc: true, alTip: true, alPv: true, aoOn: false, aoV: null, aoMarg: 5, aoBack: 20, aoWarn: 30, aoSoc: null, ir: null, ntfy: "", names: {}, pv: {}, loc: null, rem: null };
 let S = loadSettings(), pollTimer = 0;
 function loadSettings(){
@@ -5442,7 +5445,7 @@ function openAlert([code, sev, who, at], bs, k){
   let [t, d] = msg(code);
   if (code === "INV_RISK") d = riskWhy(inv, k) + d;
   else if (code === "INV_NEAR" && fin(k.v)) t = `Batterie a ${nf(k.v, 1)} V: vicino allo stacco`;
-  else if (code === "BANK_LOW" && fin(k.soc)) t = `Carica bassa: ${nf(k.soc, 0)}%`;
+  else if (code === "BANK_LOW" && fin(k.soc)) t = `Batterie al ${nf(k.soc, 0)}%`;     // 2.83: titolo e testo brevi, voluti dall'utente
   else if (code === "CELL_SPREAD" && b && b.cells && b.cells.length) t = `Celle sbilanciate di ${nf(Math.max(...b.cells) - Math.min(...b.cells), 0)} mV`;
   else if ((code === "BAT_HOT" || code === "BAT_COLD") && b && fin(tHot(b))) t += `: ${nf(tHot(b), 0)} °C`;
   else if ((code === "PV_HIGH" || code === "PV_DANGER") && g && fin(g.v)) t = `Pannelli a ${nf(g.v, 0)} V`;
@@ -5481,7 +5484,7 @@ function appAlerts(bs, k, f){
   if (f && S.alFc) {
     const p = f.prob;
     if (!nightTold && !p.alreadyAl && p.al >= .5) { const at = p.alAt ? whenAt(f.t[0] + p.alAt[1] * HOUR) : "";
-      push({ id: "fclow" + dkey(now), sev: "fc", t: `Rischi di scendere sotto il ${p.alPct}% prima del sole`, d: `Probabilità ${nf(p.al * 100, 0)}%${at ? `, ${at}` : ""}.${less}` }); }
+      push({ id: "fclow" + dkey(now), sev: "fc", t: `Sotto il ${p.alPct}% prima del sole`, d: `Probabilità ${nf(p.al * 100, 0)}%${at ? `, ${at}` : ""}.${less}` }); }
     if (model && model.load && model.load.hod >= 18 && hr >= 12) {      // domani: i pannelli della scheda del meteo contro i consumi delle abitudini
       const pd = pvDay(1), ld = loadDay(1);
       // solo se domani la casa starà davvero sulle batterie (2.16): il 16/11 l'avviso è arrivato alle 21 con la casa su Enel tutto il giorno e lo
