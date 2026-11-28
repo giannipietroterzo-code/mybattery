@@ -2042,7 +2042,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.83"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.84"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -2069,7 +2069,7 @@ const MSG = {
   CELL_SPREAD: () => ["Celle sbilanciate", `Oltre la soglia di ${S.alDiff} mV. Il BMS bilancia vicino al pieno: se non scende, controlla.`],
   BAT_HOT:     ["Batteria calda", "Controlla la ventilazione dell'armadio."],
   BAT_COLD:    ["Troppo freddo per caricare", "Sotto 0 °C le LiFePO4 non si caricano: il BMS ferma la carica."],
-  BANK_LOW:    () => ["Carica bassa", `Sotto il ${S.alLow}%: riduci i consumi.`],
+  BANK_LOW:    () => ["Carica bassa", `Sotto il ${S.alLow}% impostato.`],
   INV_NEAR:    () => ["Vicino allo stacco dell'inverter", `L'inverter stacca a ${S.inv} V: quando succede, l'ATS porta la casa su Enel da solo.`],
   INV_RISK:    ["L'inverter potrebbe staccare", "Se stacca, l'ATS porta la casa su Enel da solo. Per risparmiare le batterie puoi portarla prima su Enel."],
   INV_CUT:     ["L'inverter ha staccato", "L'ATS ha portato la casa su Enel: torna su solare quando l'inverter riparte."],
@@ -4182,13 +4182,11 @@ function render(m){
     st.className = "state dsg"; st.textContent = `In scarica, ${power(k.p)} in uscita`;
     // in scarica risponde il motore della notte (lo stesso del riquadro «Stanotte» e degli avvisi): qui solo lo stacco; di giorno, prima che si possa dire, il consumo di adesso
     // con la casa sulle batterie: la prima cosa che succede, la stessa di «Batterie su solare» (la scheda che stacca il solare, o l'inverter)
-    const fl = floorSoc(), byAo = fl > cutSoc(), avail = k.rem - k.full * fl / 100, now = nowOf(data), P = houseNow() ? solarPlan(k, f) : null, nt = P ? null : nightRun(k, f, 0);
-    if (avail <= 0) setEta("warn", byAo ? "Alla soglia: la scheda sta per staccare il solare" : `Vicino allo stacco dell'inverter (${S.inv} V)`, "riduci i consumi");
-    else if (P && fin(P.first) && P.first > now) setEta("dsg", P.byAo ? "La scheda stacca il solare tra" : `Stacco dell'inverter (${S.inv} V) tra`, dur((P.first - now) / HOUR), (q15(P.first) - now) / HOUR);
-    else if (P && (P.hab || fin(P.sunAt))) setEta();                  // non arriva allo stacco: lo dice già «Batterie su solare»
-    else if (nt && fin(nt.at) && nt.at > now) setEta("dsg", `Stacco dell'inverter (${S.inv} V) tra`, dur((nt.at - now) / HOUR), (q15(nt.at) - now) / HOUR);
-    else if (nt && nt.resume !== null && nt.resume > now) setEta();   // su Enel le batterie danno solo l'impianto: arrivano al sole
-    else setEta("dsg", byAo ? "Al consumo di adesso, la scheda stacca il solare tra" : `Al consumo di adesso, stacco (${S.inv} V) tra`, dur(avail / -k.i), avail / -k.i);
+    const d = dsgEta(k, f);
+    if (!d) setEta();
+    else if (d.h <= 0) setEta("warn", d.byAo ? "Alla soglia: la scheda sta per staccare il solare" : `Vicino allo stacco dell'inverter (${S.inv} V)`, "riduci i consumi");
+    else setEta("dsg", d.now ? (d.byAo ? "Al consumo di adesso, la scheda stacca il solare tra" : `Al consumo di adesso, stacco (${S.inv} V) tra`)
+      : d.byAo ? "La scheda stacca il solare tra" : `Stacco dell'inverter (${S.inv} V) tra`, dur(d.h), d.q);
   } else {
     st.className = "state idle"; st.textContent = "A riposo"; setEta();
   }
@@ -5438,14 +5436,30 @@ function riskWhy(inv, k){
   if (inv.rw === 2 && fin(inv.rp)) return `Batterie a ${nf(inv.rv, 1)} V: con un picco come quello appena visto${fin(inv.rk) ? ` (${nf(inv.rk, 1)} kW)` : ""} scenderebbero a ${nf(inv.rp, 1)} V, vicino allo stacco${vc}. `;
   return `Batterie a ${nf(fin(inv.rv) ? inv.rv : k.v, 1)} V con molta corrente, vicino allo stacco${vc}. `;
 }
+/* in scarica, fra quante ore si stacca il solare (la scheda o l'inverter, il primo dei due): lo stesso conto della Dashboard e dell'avviso di carica
+   bassa (2.84). null = non ci arriva prima del sole, o non si sa; h ≤ 0 = già alla soglia; now = dal consumo di adesso invece che dal motore della notte */
+function dsgEta(k, f){
+  if (!k.on || !(k.i < -0.5)) return null;
+  const fl = floorSoc(), byAo = fl > cutSoc(), avail = k.rem - k.full * fl / 100, now = nowOf(data), P = houseNow() ? solarPlan(k, f) : null, nt = P ? null : nightRun(k, f, 0);
+  if (avail <= 0) return { h: 0, byAo };
+  if (P && fin(P.first) && P.first > now) return { h: (P.first - now) / HOUR, q: (q15(P.first) - now) / HOUR, byAo: P.byAo };
+  if (P && (P.hab || fin(P.sunAt))) return null;                    // non arriva allo stacco: lo dice già «Batterie su solare»
+  if (nt && fin(nt.at) && nt.at > now) return { h: (nt.at - now) / HOUR, q: (q15(nt.at) - now) / HOUR, byAo: false };
+  if (nt && nt.resume !== null && nt.resume > now) return null;       // su Enel le batterie danno solo l'impianto: arrivano al sole
+  return { h: avail / -k.i, q: avail / -k.i, byAo, now: true };
+}
 // una riga di stato diventa un avviso: il testo del codice, con i valori di adesso quando aiutano
-function openAlert([code, sev, who, at], bs, k){
+function openAlert([code, sev, who, at], bs, k, f){
   if (sev === "info" || (code === "PV_OFFLINE" && !S.alOff)) return null;
   const b = who >= 0 && who < 10 ? bs[who] : null, g = who >= 10 && Array.isArray(data.pv) ? data.pv.find(x => x.addr === who - 10) : null, inv = data.inv || {};
   let [t, d] = msg(code);
   if (code === "INV_RISK") d = riskWhy(inv, k) + d;
   else if (code === "INV_NEAR" && fin(k.v)) t = `Batterie a ${nf(k.v, 1)} V: vicino allo stacco`;
-  else if (code === "BANK_LOW" && fin(k.soc)) t = `Batterie al ${nf(k.soc, 0)}%`;     // 2.83: titolo e testo brevi, voluti dall'utente
+  else if (code === "BANK_LOW" && fin(k.soc)) {   // 2.84, testo voluto dall'utente: come la notifica della scheda
+    t = `Batterie al ${nf(k.soc, 0)}%`;
+    const e = dsgEta(k, f);
+    d += e ? (e.h <= 0 ? " Stacco del solare a momenti." : ` Stacco del solare tra ${dur(e.q || e.h)}.`) : !houseNow() ? " Casa su Enel." : k.i > 0.5 ? " Le batterie si stanno caricando." : "";
+  }
   else if (code === "CELL_SPREAD" && b && b.cells && b.cells.length) t = `Celle sbilanciate di ${nf(Math.max(...b.cells) - Math.min(...b.cells), 0)} mV`;
   else if ((code === "BAT_HOT" || code === "BAT_COLD") && b && fin(tHot(b))) t += `: ${nf(tHot(b), 0)} °C`;
   else if ((code === "PV_HIGH" || code === "PV_DANGER") && g && fin(g.v)) t = `Pannelli a ${nf(g.v, 0)} V`;
@@ -5526,7 +5540,7 @@ function appAlerts(bs, k, f){
 // l'elenco di adesso: prima le protezioni, poi gli allarmi; a parità, il più recente
 function alertsNow(bs, k, f){
   const open = Array.isArray(data.open) ? data.open : localOpen(bs, k), rank = { prot: 0, alarm: 1, fc: 2, mute: 3, tip: 4 };
-  const items = [...open.map(r => openAlert(r, bs, k)).filter(Boolean), ...appAlerts(bs, k, f)].sort((a, b) => rank[a.sev] - rank[b.sev] || b.at - a.at);
+  const items = [...open.map(r => openAlert(r, bs, k, f)).filter(Boolean), ...appAlerts(bs, k, f)].sort((a, b) => rank[a.sev] - rank[b.sev] || b.at - a.at);
   alSinceKeep();
   return alNow = items;
 }
