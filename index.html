@@ -2039,7 +2039,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.81"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.82"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -3883,12 +3883,13 @@ function fillRem(){
   const el = $("set-rem"); if (!el) return;
   if (DEMO_ONLY) {
     el.innerHTML = S.rem
-      ? `<p class="ntfy-st" id="rem-st"></p><div class="ntfy-row"><button class="link-btn" id="rem-off" type="button">Scollega questo telefono</button></div>`
+      ? `<p class="ntfy-st" id="rem-st"></p><div class="ntfy-row"><button class="set-btn" id="rem-copy" type="button">Copia il link per un altro telefono</button><button class="link-btn" id="rem-off" type="button">Scollega questo telefono</button></div>` +
+        `<p class="set-note">Il link porta la chiave: incollalo solo nei tuoi telefoni (per esempio «Abbina» nell'app Android). Chi lo ha vede le tue batterie.</p>`
       : `<p class="set-note" style="margin-top:0">Per vedere la scheda da qui quando sei fuori casa: in rete di casa apri l'app della scheda (mybattery.local o il suo indirizzo), Impostazioni → Da fuori casa → «Collega l'app da fuori casa».</p>`;
   } else {
     el.innerHTML = S.rem
       ? `<p class="ntfy-st" id="rem-st"></p>` +
-        `<div class="ntfy-row"><a class="set-btn pri" href="${REM_APP}#rem=${S.rem.t}.${S.rem.k}" target="_blank" rel="noopener">Collega l'app da fuori casa</a><button class="link-btn" id="rem-off" type="button">Spegni</button></div>` +
+        `<div class="ntfy-row"><a class="set-btn pri" href="${REM_APP}#rem=${S.rem.t}.${S.rem.k}" target="_blank" rel="noopener">Collega l'app da fuori casa</a><button class="set-btn" id="rem-copy" type="button">Copia il link</button><button class="link-btn" id="rem-off" type="button">Spegni</button></div>` +
         `<p class="set-note">Apre l'app di GitHub su questo telefono e le consegna la chiave. Va fatto una volta per ogni telefono, da casa; poi fuori casa apri quella. I dati viaggiano cifrati: il server ntfy vede solo numeri illeggibili.</p>`
       : `<p class="set-note" style="margin-top:0">La scheda manda ogni 10 minuti (e subito dopo un allarme) un pacchetto cifrato con tutte le letture: batterie, pannelli, casa (batterie o Enel), registro e diario. Fuori casa l'app di GitHub lo apre e ti mostra tutto, in sola lettura. Serve che la scheda raggiunga internet.</p>` +
         `<button class="set-btn pri" id="rem-on" type="button">Attiva la lettura da fuori casa</button>`;
@@ -3923,6 +3924,8 @@ async function remOn(){
 $("set-rem").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.id === "rem-on") { remOn(); }
+  // 2.82: il link d'abbinamento negli appunti, anche dalla app del sito (per il guscio Android e gli altri telefoni, anche fuori casa)
+  else if (b.id === "rem-copy" && S.rem) { Promise.resolve(copyText(`${REM_APP}#rem=${S.rem.t}.${S.rem.k}`)).then(() => toast("Link copiato: incollalo con «Abbina» nell'app Android"), () => toast("Non riesco a copiarlo")); }
   else if (b.id === "rem-off") { S.rem = null; remSet = true; saveSettings(); try { localStorage.removeItem(REM_KEY); } catch (x) {} fillRem(); if (DEMO_ONLY) { data = null; offline(); } }
 });
 
