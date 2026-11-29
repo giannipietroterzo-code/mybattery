@@ -446,6 +446,32 @@ dialog[open]{animation:sheet-up .28s ease-out}
 [data-mecha] .ao-note li::before{border-radius:0;transform:skewX(-20deg)}
 .ao-note b{color:var(--ink);font-weight:600}
 .ao-note .ao-who{display:block;margin-top:8px}
+/* il lucchetto delle impostazioni dello stacco (2.89, voluto dall'utente il 29/11/2026: cursori spostati per sbaglio scorrendo) */
+.ao-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ao-lock{display:inline-flex;align-items:center;gap:6px;flex:none;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--bg);color:var(--muted);font:inherit;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:6px 11px 6px 9px;border-radius:9px;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+.ao-lock svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ao-lock .ul,.ao-lock[aria-pressed="false"] .lk{display:none}
+.ao-lock[aria-pressed="false"] .ul{display:block}
+.ao-lock[aria-pressed="false"]{color:#151515;background:var(--sun);border-color:var(--sun)}
+.ao-lock:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.ao-lk{transition:opacity .25s,filter .25s}
+.ao-lk.locked{opacity:.6;filter:saturate(.55)}
+.ao-lk.locked,.ao-lk.locked *{pointer-events:none}
+.ao-lk-n{margin:8px 0 0;font-size:.78rem;color:var(--muted)}
+.ao-lk-n.open{color:var(--sun)}
+/* il blocco riordinato (2.89, voluto dall'utente): interruttore in cima, poi 01 soglia, 02 riaccensione, 03 avviso */
+.ao-sw label{align-items:center;padding:12px 14px;margin-top:8px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent)}
+.ao-sw input{position:absolute;opacity:0;width:1px;height:1px}
+.ao-sw label>span{flex:1}
+.ao-sw b{font-size:.98rem}
+.ao-sw .sw{flex:none;position:relative;width:46px;height:26px;border-radius:13px;background:color-mix(in srgb,var(--ink) 18%,transparent);transition:background .2s}
+.ao-sw .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .2s,background .2s}
+.ao-sw input:checked~.sw{background:var(--sun)}
+.ao-sw input:checked~.sw::after{transform:translateX(20px);background:#151515}
+.ao-sw input:focus-visible~.sw{outline:3px solid var(--sun);outline-offset:2px}
+.ao-st{display:flex;align-items:baseline;gap:8px;margin-top:16px}
+.ao-st .set-lbl{margin:0}
+.ao-n{font-size:.7rem;font-weight:800;letter-spacing:.1em;color:var(--sun);font-variant-numeric:tabular-nums}
 /* la scheda non ha le scelte di questo telefono (2.88) */
 .ao-sync{margin:10px 0 4px;padding:11px 13px 12px;border-radius:12px;background:color-mix(in srgb,var(--sun) 12%,var(--bg));box-shadow:inset 3px 0 0 var(--sun);font-size:.86rem}
 .ao-sync b.t{display:flex;align-items:center;gap:7px;color:var(--sun);font-size:.9rem}
@@ -1855,17 +1881,18 @@ button.tdy-top{cursor:pointer}
     </fieldset>
     <p class="set-note">Ogni quanto la pagina chiede i dati alla scheda. Non cambia la frequenza con cui la scheda interroga il BMS.</p>
 
-    <h3>Fin dove scendono le batterie</h3>
+    <h3 class="ao-h">Fin dove scendono le batterie<button type="button" class="ao-lock" id="ao-lock" aria-pressed="true" aria-controls="ao-lk"><svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><svg class="ul" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg><span id="ao-lock-t">Bloccate</span></button></h3>
     <div class="ao-sync" id="ao-sync" role="status" hidden></div>
-    <span class="set-lbl">Soglia: a riposo, non sotto</span>
+    <div class="ao-lk locked" id="ao-lk" inert>
+    <div class="chk ao-sw" id="set-aochk"><label><input type="checkbox" name="aoOn" role="switch"><span><b>Stacca il solare in automatico</b><small id="ao-chk-s"></small></span><i class="sw" aria-hidden="true"></i></label></div>
+    <div class="ao-st"><span class="ao-n">01</span><span class="set-lbl">Soglia: a riposo, non sotto</span></div>
     <div class="aov" id="set-aov">
       <div class="aov-head"><output class="aov-val" id="aov-val" for="aov-in"></output><span class="aov-eq" id="aov-eq"></span></div>
       <div class="aov-tr" id="aov-tr"><input type="range" id="aov-in" name="aoV" min="48" max="52.4" step="0.1" aria-label="Soglia: tensione a riposo sotto cui la casa lascia le batterie"><i class="aov-al" id="aov-al" hidden></i><i class="aov-now" id="aov-now" hidden></i></div>
       <div class="aov-sc" id="aov-sc"></div>
     </div>
-    <div class="chk" id="set-aochk"><label><input type="checkbox" name="aoOn"><span><b>Alla soglia la scheda stacca il solare</b><small id="ao-chk-s"></small></span></label></div>
     <div id="ao-sub">
-    <span class="set-lbl">Riaccendi col sole, quando la più debole risale</span>
+    <div class="ao-st"><span class="ao-n">02</span><span class="set-lbl">Riaccendi col sole, quando la più debole risale</span></div>
     <fieldset class="seg" id="set-aoup"><legend>Riaccensione automatica</legend>
       <label><input type="radio" name="aoUpMode" value="0"><span>mai</span></label>
       <label><input type="radio" name="aoUpMode" value="x"><span>alla carica</span></label>
@@ -1876,7 +1903,7 @@ button.tdy-top{cursor:pointer}
       <div class="aov-tr" id="aou-tr"><input type="range" id="aou-in" min="25" max="95" step="5" aria-label="Carica della batteria più debole a cui riaccendere l'uscita dell'inverter"><i class="aov-now" id="aou-now" hidden></i></div>
       <div class="aov-sc" id="aou-sc"></div>
     </div>
-    <span class="set-lbl">Avvisami prima che stacchi</span>
+    <div class="ao-st"><span class="ao-n">03</span><span class="set-lbl">Avvisami prima che stacchi</span></div>
     <fieldset class="seg" id="set-aowarn"><legend>Avviso prima dello spegnimento automatico</legend>
       <label><input type="radio" name="aoWarn" value="0"><span>mai</span></label>
       <label><input type="radio" name="aoWarn" value="15"><span>15 min</span></label>
@@ -1885,6 +1912,8 @@ button.tdy-top{cursor:pointer}
       <label><input type="radio" name="aoWarn" value="120"><span>2 ore</span></label>
     </fieldset>
     </div>
+    </div>
+    <p class="ao-lk-n" id="ao-lk-n">Bloccate per non spostarle scorrendo la pagina: tocca il lucchetto per cambiarle.</p>
     <div class="set-note ao-note" id="ao-note"></div>
     <span class="set-lbl">Sull'inverter lo stacco è regolato a</span>
     <fieldset class="seg" id="set-inv">
@@ -2009,7 +2038,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.88"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.89"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -2794,7 +2823,7 @@ function cbPhase(c){       // la fase da mostrare: [classe, etichetta, testo] o 
     return ["bad", "Non eseguito", `${r.msg || "lo Shelly ha rifiutato"}.${r.on ? " Se l'avevi spento con la leva o è scattato, si riaccende solo a mano." : ""}`];
   }
   const a = data && data.ao;
-  if (a && a.st === 3 && !c.on && fin(a.at)) return ["arm", "Automatico", `Spenta dalla scheda il ${alWhen(a.at)}: ${a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, vicine allo stacco` : `batterie al ${nf(a.sc, 0)}%`}.${(u => u >= 100 ? " Si riaccende col sole quando le batterie sono tutte al 100% da un'ora." : u ? ` Si riaccende col sole quando anche la più debole arriva al ${Math.round(u)}%.` : "")(aoUpBoard(a))}`];
+  if (a && a.st === 3 && !c.on && fin(a.at)) return ["arm", "Automatico", `Spenta dalla scheda il ${alWhen(a.at)}: ${a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, vicine allo stacco` : a.why === "vera" ? `carica vera al ${nf(a.soc, 1)}%` : a.why === "soglia" && fin(a.vr) ? `a riposo ${nf(a.vr, 1)} V` : `batterie al ${nf(a.sc, 0)}%`}.${(u => u >= 100 ? " Si riaccende col sole quando le batterie sono tutte al 100% da un'ora." : u ? ` Si riaccende col sole quando anche la più debole arriva al ${Math.round(u)}%.` : "")(aoUpBoard(a))}`];
   if (k && k.src === 2 && k.st === 2 && k.on && now - k.at < 3600) return ["good", "Automatico", `Riaccesa dalla scheda alle ${hm(k.at)}: batterie ricaricate.`];
   if (k && now - k.at < 60) return k.st === 1 ? ["ok", "In corso", `Comando da un altro telefono: interruttore a ${S(k.on)}…`]
     : k.st === 2 ? ["good", "Fatto", `Interruttore ${S(k.on)} alle ${hm(k.at)} (da un altro telefono).`] : ["bad", "Non eseguito", `${k.msg || "lo Shelly ha rifiutato"}.`];
@@ -3137,7 +3166,7 @@ function drawSolar(k, f){
   const P = solarPlan(k, f), na = P && nightAdvice(k, f);
   if (!P) { box.hidden = true; return; }
   const { a, ev, hab, now, on, cut, ao, lim, limE, weak, cbOff, cbOk, aoCan, aoLive, cutAt, aoAt, aoHab, aoRate, sunAt, mn, mnAt, first } = P;
-  const ora = t => `${dayWord(t) === "oggi" ? "" : dayWord(t) + " "}alle ${hm(q15(t))}`;
+  const ora = t => t <= now + 60 ? "adesso" : `${dayWord(t) === "oggi" ? "" : dayWord(t) + " "}alle ${hm(q15(t))}`;   // 2.89: un orario già passato è «adesso»
   const show = (cls, ico, t, body, more = "") => { const h = `<div class="n-h"><span class="n-ico">${ico}</span><span class="n-t">${t}</span></div>${body}${more}`; box.hidden = false; box.className = "night sol " + cls; if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; } };
   // 2.81: con le simulazioni divise in due gruppi si dicono tutti e due (al posto di «una volta su cinque»)
   const spTxt = sp => { const n1 = Math.round(sp.p1 * 10), n2 = Math.round(sp.p2 * 10), n0 = 10 - n1 - n2;
@@ -3146,7 +3175,8 @@ function drawSolar(k, f){
   const enelNote = on ? "" : cbOff ? " <small>Adesso l'uscita dell'inverter è spenta e la casa è su Enel: è come andrebbe riaccendendola.</small>" : " <small>Adesso la casa è su Enel: è come andrebbe con la casa sulle batterie.</small>";
   // l'automatico ha già spento, è in pausa, o non può agire: la sezione dice quello, con la barra
   if (lim && ao && ao.st === 3) {
-    const why = { cella: "una cella era sotto 3,00 V", volt: "la tensione era vicina allo stacco", carica: "la carica era arrivata al " + nf(lim, 0) + "%" }[ao.why] || "le batterie erano vicine allo stacco";
+    const why = { cella: "una cella era sotto 3,00 V", volt: "la tensione era vicina allo stacco", carica: "la carica era arrivata al " + nf(lim, 0) + "%",
+      soglia: fin(ao.vr) ? `a riposo erano a ${nf(ao.vr, 1)} V, sotto la soglia` : "la tensione a riposo era sotto la soglia", vera: `la carica vera era al ${nf(ao.soc, 1)}%, sotto il ${nf(lim, 0)}%` }[ao.why] || "le batterie erano vicine allo stacco";
     let back = "Non la riaccende da sola: lo fai tu dal pulsante quando vuoi.", bt = "a mano";
     // la riaccensione aspetta sempre la più debole secondo il suo BMS (firmware 0.56), anche con la soglia in volt: qui si nomina sempre (2.85;
     // prima con la soglia in volt diceva «le batterie», mentre l'avviso della scheda diceva «anche la più debole»)
@@ -3176,8 +3206,8 @@ function drawSolar(k, f){
   const h = fin(first) ? (first - now) / HOUR : null;
   // titolo: la prima cosa che succede
   let cls, ico = SOL_ICO, title;
-  if (fin(aoAt) && (!fin(cutAt) || aoAt <= cutAt)) { ico = AOFF_ICO; title = on ? `La scheda stacca il solare tra <b>${dur(h)}</b>` : `Su solare la scheda staccherebbe tra <b>${dur(h)}</b>`; }
-  else if (fin(cutAt)) title = `${on ? "" : "Su solare "}l'inverter staccherebbe tra <b>${dur(h)}</b>`.replace(/^l/, "L");
+  if (fin(aoAt) && (!fin(cutAt) || aoAt <= cutAt)) { ico = AOFF_ICO; title = h < 1 / 60 ? (on ? "La scheda sta per staccare il solare" : "Su solare la scheda staccherebbe subito") : on ? `La scheda stacca il solare tra <b>${dur(h)}</b>` : `Su solare la scheda staccherebbe tra <b>${dur(h)}</b>`; }   // 2.89: a zero minuti il titolo restava a metà
+  else if (fin(cutAt)) title = h < 1 / 60 ? (on ? "L'inverter sta per staccare" : "Su solare l'inverter staccherebbe subito") : `${on ? "" : "Su solare "}l'inverter staccherebbe tra <b>${dur(h)}</b>`.replace(/^l/, "L");
   else if (hab && a.slope < -1) { const days = (a.mid[0] - cut) / -a.slope; title = `Su solare le batterie reggono <b>${days <= 30 ? "circa " + Math.max(AUTO_H / 24 + 1, Math.round(days)) + " giorni" : "oltre " + AUTO_H / 24 + " giorni"}</b>`; }
   else title = fin(sunAt) ? `Su solare ce la fai fino al sole` : `Su solare le batterie reggono`;
   cls = h === null ? (ev && ev.pMar >= .3 ? "warn" : "ok") : h < 24 ? "warn" : "ok";   // mai rosso per una previsione: con l'ATS nessuno resta al buio
@@ -3200,7 +3230,10 @@ function drawSolar(k, f){
       (hab && a.p >= .05 ? ` In ${nf(a.p * 100, 0)} casi su 100 l'inverter staccherebbe comunque.` : "");
   }
   // la stima della scheda, al ritmo degli ultimi 15 minuti (firmware 0.50): è quella che fa partire l'avviso
-  if (!aoRate && aoLive && fin(ao.eta) && ao.eta < 24 * 60) d += ` <small>Al consumo degli ultimi 15 minuti${fin(ao.i15) && fin(k.v) ? ` (${power(-ao.i15 * k.v)})` : ""} la scheda staccherebbe tra ${dur(ao.eta / 60)}.</small>`;
+  if (!aoRate && aoLive && fin(ao.eta) && ao.eta < 24 * 60) d += ao.eta < 1 ? ` <small>La carica è già alla soglia${ao.vt ? ": la scheda stacca entro un minuto" : ""}.</small>`
+    : ` <small>Al consumo degli ultimi 15 minuti${fin(ao.i15) && fin(k.v) ? ` (${power(-ao.i15 * k.v)})` : ""} la scheda staccherebbe tra ${dur(ao.eta / 60)}.</small>`;
+  // stacco al primo fra tensione a riposo e carica vera (firmware 1.02): senza un riferimento della carica vera nelle ultime 24 ore conta solo la tensione
+  if (aoLive && ao.vt === false && fin(aoAt)) d += " <small>La carica vera non ha un riferimento da più di un giorno: la scheda stacca solo sulla tensione a riposo, l'orario è indicativo.</small>";
   // il rischio dai picchi di consumo: solo se dice qualcosa in più dell'orario già scritto (prima, o dove l'energia da sola basterebbe)
   const rk = na && na.rk, rkNew = rk && RM && RM.Rb && rk.p >= .2 && !fin(aoAt) && (!fin(cutAt) || (fin(rk.at) && rk.at < cutAt - HOUR));
   const rkTxt = rkNew ? ` Un picco di consumo forte può farlo staccare ${fin(cutAt) ? "prima" : "lo stesso"}${fin(rk.at) ? ", " + ora(rk.at).replace(/^alle/, "già dalle").replace(/ alle /, " dalle ") : ""}: rischio ${nf(rk.p * 100, 0)}%, adesso le batterie reggono circa ${nf(rk.kw, 1)} kW insieme.` : "";
@@ -7575,12 +7608,12 @@ function fillAoNote(){
   fillAoV(); fillAoUp();
   const v = aoVolt(), off = aoBase(), a = data && data.ao, old = a && a.on && !("vs" in a), li = [];
   $("ao-sub").hidden = !S.aoOn;
-  $("ao-chk-s").textContent = S.aoOn ? "Spegne l'uscita dell'inverter (lo Shelly) e l'ATS porta la casa su Enel, prima che l'inverter stacchi da solo"
-    : "Spento: la soglia serve solo agli avvisi della sera, e lo stacco lo fa l'inverter da solo";
+  $("ao-chk-s").textContent = S.aoOn ? "Alla soglia spegne lo Shelly: l'ATS porta la casa su Enel prima che l'inverter stacchi"
+    : "Spento: la soglia serve solo agli avvisi, lo stacco lo fa l'inverter";
   if (!S.aoOn) li.push(`La sera la app ti avvisa se stanotte le batterie scendono sotto <b>${nf(v, 1)} V</b> a riposo (circa ${ilP(off)}), e a che ora portare la casa su Enel per restarci sopra.`,
     "Se non fai niente e arrivano allo stacco, l'inverter si spegne e l'ATS porta la casa su Enel.");
   else {
-    li.push(`La scheda spegne l'uscita quando le batterie, a riposo, restano sotto <b>${nf(v, 1)} V</b> per un minuto (circa ${ilP(off)}). «A riposo» = la tensione letta più la caduta dovuta alla corrente: un bollitore che le fa scendere di un volt non basta.`,
+    li.push(`La scheda spegne l'uscita alla prima di due cose, per un minuto: le batterie <b>a riposo sotto ${nf(v, 1)} V</b>, oppure la <b>carica vera sotto il ${nf(off, 0)}%</b> (quella che corrisponde a ${nf(v, 1)} V). «A riposo» = la tensione letta più la caduta dovuta alla corrente: un bollitore che le fa scendere di un volt non basta. La carica vera conta solo se ha avuto un riferimento nelle ultime 24 ore.`,
       "Spegne comunque se restano entro 1 V dallo stacco per un minuto, o se una cella va sotto 3,00 V per 20 secondi: queste due non danno preavviso.");
     if (old) li.push(`<b>La scheda ha un firmware senza la soglia in volt: finché non lo aggiorni usa la carica (${off}%).</b>`);
     const up = aoUpSet();
@@ -7598,6 +7631,19 @@ function fillAoNote(){
   n.innerHTML = `<ul>${li.map(t => `<li>${t}</li>`).join("")}</ul>` +
     (w && fin(w[0]) ? `<small class="ao-who">Ultimo salvataggio sulla scheda: ${alWhen(w[0])}, ${w[1] ? "da fuori casa" : "da casa"}, ${w[3] ? "app " + esc(w[3]) : "app vecchia (fino alla 1.96)"}${w[2] ? ", tutte le voci" : ""} · automatico ${w[4] ? "acceso" : "spento"}${kTxt ? " · cambiate: " + esc(kTxt) : ""}${fin(w[6]) && w[4] ? " · riaccensione " + upTxt(w[6]) : ""}</small>` : "");
 }
+/* il lucchetto (2.89): soglia, stacco, riaccensione e avviso si toccano solo dopo averlo aperto; si richiude da solo un minuto dopo l'ultimo
+   tocco e alla chiusura delle Impostazioni. Bloccate = inert e niente tocchi: il dito che scorre la pagina passa sopra senza spostare i cursori */
+let aoLkT = 0;
+function aoLock(lock){
+  clearTimeout(aoLkT); const w = $("ao-lk"), b = $("ao-lock"), n = $("ao-lk-n");
+  w.classList.toggle("locked", lock); w.inert = lock; if (lock) w.setAttribute("inert", ""); else w.removeAttribute("inert");
+  b.setAttribute("aria-pressed", String(lock)); $("ao-lock-t").textContent = lock ? "Bloccate" : "Sbloccate";
+  n.classList.toggle("open", !lock); n.textContent = lock ? "Bloccate per non spostarle scorrendo la pagina: tocca il lucchetto per cambiarle." : "Puoi cambiarle: si richiudono da sole dopo un minuto.";
+  if (!lock) aoLkT = setTimeout(() => aoLock(true), 60e3);
+}
+$("ao-lock").addEventListener("click", () => aoLock(!$("ao-lk").classList.contains("locked")));
+["input", "change", "pointerdown"].forEach(ev => $("ao-lk").addEventListener(ev, () => { if (!$("ao-lk").classList.contains("locked")) aoLock(false); }));
+$("settings").addEventListener("close", () => aoLock(true));
 /* la scheda ha davvero quello che hai scelto? (2.88, voluto dall'utente il 29/11/2026: aveva scelto «al 100%», la scheda era rimasta al 25% e alle
    11:43 ha riacceso il solare). Si confrontano le scelte dello stacco con quello che la scheda dice di usare (data.ao: on, vs, up, warn), dopo aver
    lasciato alla scheda il tempo di rispondere a un salvataggio fatto qui (20 s in casa, 2 minuti da fuori). Diverse: avviso nelle Impostazioni coi
