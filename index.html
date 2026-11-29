@@ -1997,7 +1997,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.86"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.87"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -3264,9 +3264,9 @@ const aoVolt = () => fin(S.aoV) ? S.aoV : round1(ocv(clamp(cutSoc() + (S.aoMarg 
 // la soglia detta a parole: i volt scelti e la carica che le corrisponde (quella della più debole, se una batteria resta indietro)
 const guardTxt = () => { const v = aoVs(), l = aoLimit(), w = l ? aoWeak() : null; return (fin(v) ? nf(v, 1) + " V, " : "") + "circa " + Math.round(l ?? aoBase()) + "%" + (w && w.gap ? " sulla più debole" : ""); };
 const aoBase = () => fin(S.aoSoc) ? S.aoSoc : Math.round(ocvSoc(aoVolt()));
-// la carica a cui la scheda riaccende: 0 mai, 100 «al 100%», se no la scelta ma mai sotto la soglia + 5 (come aoUpAt del firmware 0.99).
+// la carica a cui la scheda riaccende: 0 mai, 100 «al 100%», se no la scelta ma mai sotto la soglia + 3 (come aoUpAt del firmware 1.00; il firmware 0.99 tiene + 5).
 // aoUpBoard: quella che la scheda dice (ao.up dalla 0.99; fino alla 0.98 ao.back, punti sopra la soglia ao.soc); aoUpSet: quella delle impostazioni
-const upOf = (u, base) => u >= 100 ? 100 : u > 0 ? Math.max(u, Math.round(base) + 5) : 0;
+const upOf = (u, base) => u >= 100 ? 100 : u > 0 ? Math.max(u, Math.round(base) + 3) : 0;
 const aoUpBoard = a => !a ? 0 : fin(a.up) ? a.up : a.back >= 100 ? 100 : a.back > 0 ? a.soc + a.back : 0;
 const aoUpSet = () => upOf(S.aoUp, aoBase());
 const aoVs = () => data && data.ao && fin(data.ao.vs) ? data.ao.vs : fin(S.aoV) ? S.aoV : NaN;
@@ -7526,7 +7526,7 @@ $("aov-in").addEventListener("input", e => { e.target.dataset.drag = 1; aoVPaint
 $("aov-in").addEventListener("change", e => { delete e.target.dataset.drag; S.aoV = round1(+e.target.value); saveSettings(); fillAoNote(); nightMemo = {}; fc = null; fcAt = 0; if (data) render(mode); });
 /* la riaccensione a valore fisso (2.86): «mai», «alla carica» col cursore a passi del 5% da sopra la soglia al 95%, «al 100%». Il cursore dice
    anche a che tensione a riposo corrisponde, quanta energia di sole serve dalla soglia, e dov'è adesso la batteria più debole */
-function aouLo(){ return Math.min(95, Math.ceil((aoBase() + 5) / 5) * 5); }
+function aouLo(){ return Math.min(95, Math.ceil((aoBase() + 3) / 5) * 5); }   // il primo passo del 5% almeno 3 punti sopra la soglia (2.87)
 function fillAoUp(){
   const inp = $("aou-in"); if (!inp) return;
   const u = S.aoUp, m = u >= 100 ? "100" : u > 0 ? "x" : "0";
@@ -7546,7 +7546,7 @@ function aoUpPaint(u){
   now.hidden = !fin(ws) || ws < lo || ws > hi; if (!now.hidden) tr.setProperty("--n", at(ws));
   const lab = (x, cls, t, val) => { const q = f(x); return `<span class="${cls}${q < .1 ? " l" : q > .9 ? " r" : ""}" style="left:${at(x)}">${t}<b>${val}</b></span>`; };
   const nowIn = !now.hidden, far = (x, d) => !nowIn || Math.abs(f(x) - f(ws)) >= d;
-  // sotto: il minimo (soglia + 5) a sinistra, «adesso» dov'è la più debole (a sinistra se è ancora sotto il minimo, al posto del minimo), 95% a destra
+  // sotto: il minimo (soglia + 3) a sinistra, «adesso» dov'è la più debole (a sinistra se è ancora sotto il minimo, al posto del minimo), 95% a destra
   const below = fin(ws) && ws < lo;
   $("aou-sc").innerHTML = (below ? lab(lo, "n", "adesso ‹", nf(ws, 0) + "%") : far(lo, .22) ? lab(lo, "", "minimo", lo + "%") : "") +
     (nowIn ? lab(ws, "n", "adesso", nf(ws, 0) + "%") : "") + (far(hi, .22) ? lab(hi, "", "", hi + "%") : "");
@@ -7569,7 +7569,7 @@ function fillAoNote(){
     if (old) li.push(`<b>La scheda ha un firmware senza la soglia in volt: finché non lo aggiorni usa la carica (${off}%).</b>`);
     const up = aoUpSet();
     li.push(up >= 100 ? `La riaccende, solo se l'ha spenta lei, quando col sole le batterie sono <b>tutte al 100%</b> da un'ora (il tempo in cui il BMS pareggia le celle). D'inverno possono volerci giorni: intanto la casa resta su Enel.${data && data.fw && parseFloat(data.fw) < .57 ? " <b>Serve il firmware 0.57: con quello di adesso non riaccende.</b>" : ""}`
-      : up ? `La riaccende, solo se l'ha spenta lei, quando col sole anche la batteria più debole arriva al <b>${up}%</b> e caricano da 10 minuti.${up > S.aoUp ? ` <small>Hai scelto il ${S.aoUp}%, ma sotto la soglia più 5 non riaccende.</small>` : ""}` : "Non la riaccende: lo fai tu dal pulsante.");
+      : up ? `La riaccende, solo se l'ha spenta lei, quando col sole anche la batteria più debole arriva al <b>${up}%</b> e caricano da 10 minuti.${up > S.aoUp ? ` <small>Hai scelto il ${S.aoUp}%, ma sotto la soglia più 3 non riaccende.</small>` : ""}` : "Non la riaccende: lo fai tu dal pulsante.");
     li.push("Se la riaccendi tu prima, aspetta 3 ore prima di rispegnerla. A ogni manovra ti arriva una notifica" + (S.aoWarn ? `, e una ${S.aoWarn < 60 ? S.aoWarn + " minuti" : S.aoWarn / 60 + (S.aoWarn === 60 ? " ora" : " ore")} prima, stimata al consumo degli ultimi 15 minuti.` : "."));
     if (a && a.st === 3 && fin(a.at)) li.push(`<b>Adesso è spenta dalla scheda</b> (dal ${alWhen(a.at)}).`);
     if (!(data && data.cb)) li.push("<b>Serve lo Shelly collegato alla scheda (firmware 0.46).</b>");
