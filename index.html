@@ -446,6 +446,17 @@ dialog[open]{animation:sheet-up .28s ease-out}
 [data-mecha] .ao-note li::before{border-radius:0;transform:skewX(-20deg)}
 .ao-note b{color:var(--ink);font-weight:600}
 .ao-note .ao-who{display:block;margin-top:8px}
+/* la scheda non ha le scelte di questo telefono (2.88) */
+.ao-sync{margin:10px 0 4px;padding:11px 13px 12px;border-radius:12px;background:color-mix(in srgb,var(--sun) 12%,var(--bg));box-shadow:inset 3px 0 0 var(--sun);font-size:.86rem}
+.ao-sync b.t{display:flex;align-items:center;gap:7px;color:var(--sun);font-size:.9rem}
+.ao-sync b.t::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sun);box-shadow:0 0 8px var(--sun)}
+.ao-sync ul{margin:6px 0 0;padding:0;list-style:none}
+.ao-sync li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.ao-sync li span{color:var(--muted)}
+.ao-sync li em{font-style:normal;white-space:nowrap}
+.ao-sync li em s{color:var(--muted);text-decoration:none;margin-right:4px}
+.ao-sync .row{display:flex;gap:8px;flex-wrap:wrap}
+.ao-sync .set-btn{margin-top:9px;padding:7px 12px;font-size:.84rem}
 #ao-sub[hidden]{display:none}
 /* il cursore della soglia in volt dello spegnimento automatico (1.99): rosso fino allo stacco, giallo fino alla soglia, verde = le batterie adesso a riposo.
    Le posizioni sono calc(13px + (100% - 26px) × f): il centro del cursore nativo non arriva ai bordi */
@@ -1845,6 +1856,7 @@ button.tdy-top{cursor:pointer}
     <p class="set-note">Ogni quanto la pagina chiede i dati alla scheda. Non cambia la frequenza con cui la scheda interroga il BMS.</p>
 
     <h3>Fin dove scendono le batterie</h3>
+    <div class="ao-sync" id="ao-sync" role="status" hidden></div>
     <span class="set-lbl">Soglia: a riposo, non sotto</span>
     <div class="aov" id="set-aov">
       <div class="aov-head"><output class="aov-val" id="aov-val" for="aov-in"></output><span class="aov-eq" id="aov-eq"></span></div>
@@ -1997,7 +2009,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.87"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.88"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -2519,7 +2531,7 @@ function loadSettings(){
   return o;
 }
 // auto = salvataggio fatto dalla app da sola (Voc imparata, resistenza del banco…): niente pop-up, e se non riesce si riprova più tardi
-function saveSettings(auto = false){ try { if (!fin(S.aoV)) S.aoV = aoVolt(); S.aoSoc = Math.round(clamp(ocvSoc(S.aoV), 5, 60)); } catch (e) {}   // la soglia in volt e la carica che le corrisponde (per l'avviso e la riaccensione), con la curva del firmware
+function saveSettings(auto = false){ try { if (!auto) cfgSentAt = Date.now() / 1000; } catch (e) {} try { if (!fin(S.aoV)) S.aoV = aoVolt(); S.aoSoc = Math.round(clamp(ocvSoc(S.aoV), 5, 60)); } catch (e) {}   // la soglia in volt e la carica che le corrisponde (per l'avviso e la riaccensione), con la curva del firmware
   try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} try { if (canWrite() && !cfgPulling) pushShared(auto); } catch (e) {} } // try: può servire prima che "mode" esista
 
 /* ---------- impostazioni condivise: con la scheda le tiene lei, così ogni telefono (e il display) vede le stesse ---------- */
@@ -2560,7 +2572,7 @@ const guardSoc = () => Math.max(aoMean() ?? aoBase(), cutSoc());
 const aoActs = () => { const a = data && data.ao, cb = data && data.cb; return !!(aoLimit() && cb && cb.ok !== false && cb.on !== false && !(a && a.st === 4)); };
 const floorSoc = () => houseNow() && aoActs() ? guardSoc() : cutSoc();
 const SHARED = ["inv", "wnd", "aoOn", "aoV", "aoUp", "aoWarn", "aoSoc", "log", "tilt", "alLow", "alDiff", "balMa", "alTemp", "alOff", "alFc", "alTip", "alPv", "ntfy", "names", "pv", "loc", "rem", "ir"];
-let cfgAt = -1, cfgPushT = 0, cfgPulling = false, remSet = false;
+let cfgAt = -1, cfgPushT = 0, cfgPulling = false, remSet = false, cfgSentAt = 0;   // cfgSentAt: l'ultima scelta fatta qui (2.88, aoSync)
 // con le impostazioni va anche aoBack, ricavato da aoUp (punti sopra la soglia aoSoc, come lo voleva la app fino alla 2.85): un firmware fino alla 0.98
 // non conosce aoUp e senza aoBack non riaccenderebbe più. Dalla 0.99 vale aoUp
 const legacyBack = () => S.aoUp >= 100 ? 100 : S.aoUp > 0 ? Math.max(5, Math.min(50, Math.round(S.aoUp - (S.aoSoc ?? 20)))) : 0;   // senza clamp: si chiama prima che sia definito
@@ -4204,6 +4216,7 @@ function render(m){
   drawWeather(k);
   drawFw();
   try { drawBoard(); } catch (e) { console.error(e); }
+  try { drawAoSync(); } catch (e) { console.error(e); }
   try { updTick(); } catch (e) { console.error(e); }
 
   const lowSoc = fin(lim.low_soc) ? Math.max(lim.low_soc, 15) : 20;
@@ -5432,6 +5445,9 @@ function openAlert([code, sev, who, at], bs, k, f){
 // quelli che nascono solo qui: previsioni della notte e di domani, consigli, pannelli
 function appAlerts(bs, k, f){
   const out = [], now = nowOf(data), hr = new Date(now * 1000).getHours(), push = a => out.push({ ...a, at: fin(a.at) ? a.at : alSince(a.id) });
+  // la scheda usa scelte diverse da quelle di questo telefono da più di 3 minuti (2.88)
+  { const d = aoSync(); if (d && aoSyncSince && Date.now() / 1000 - aoSyncSince > 180) push({ id: "cfgsync", sev: "alarm", who: "Scheda",
+    t: "La scheda non ha le tue scelte", d: d.map(x => `${x.t}: sulla scheda ${x.b}, qui ${x.m}`).join("; ") + ". Apri le Impostazioni per rimandarle o tenere quelle della scheda." }); }
   // stacco probabile nelle prossime 6 ore, dai picchi imparati: solo con la casa sulle batterie, e se la scheda non lo vede già arrivare
   if (k.on && fin(k.v) && houseNow() && !(data.inv && data.inv.risk)) { const rk = riskFor(k, f, 1), P = solarPlan(k, f);
     // con l'automatico che stacca prima dell'inverter non serve: avvisa la scheda (AO_SOON) e lo dice «Batterie su solare»
@@ -7574,11 +7590,53 @@ function fillAoNote(){
     if (a && a.st === 3 && fin(a.at)) li.push(`<b>Adesso è spenta dalla scheda</b> (dal ${alWhen(a.at)}).`);
     if (!(data && data.cb)) li.push("<b>Serve lo Shelly collegato alla scheda (firmware 0.46).</b>");
   }
-  // chi ha scritto per ultimo le impostazioni (firmware 0.49: cfg_w = [[t, 0 casa | 1 fuori casa, 1 intere | 0 a voci, versione della app, automatico dopo]])
+  // chi ha scritto per ultimo le impostazioni (firmware 0.49: cfg_w = [[t, 0 casa | 1 fuori casa, 1 intere | 0 a voci, versione della app, automatico dopo,
+  // dalla 1.01 voci cambiate («*» intere) e riaccensione dopo]])
   const w = data && Array.isArray(data.cfg_w) && data.cfg_w[0];
+  const KN = { aoOn: "stacco", aoV: "soglia", aoUp: "riaccensione", aoWarn: "avviso" }, ks = w && typeof w[5] === "string" && w[5] !== "*" ? w[5].split(",").filter(Boolean) : null;
+  const kTxt = ks ? (ks.filter(k => KN[k]).map(k => KN[k]).concat(ks.some(k => !KN[k] && k !== "aoBack" && k !== "aoSoc") ? ["altre voci"] : []).join(", ") || "nessuna voce dello stacco") : "";
   n.innerHTML = `<ul>${li.map(t => `<li>${t}</li>`).join("")}</ul>` +
-    (w && fin(w[0]) ? `<small class="ao-who">Ultimo salvataggio sulla scheda: ${alWhen(w[0])}, ${w[1] ? "da fuori casa" : "da casa"}, ${w[3] ? "app " + esc(w[3]) : "app vecchia (fino alla 1.96)"}${w[2] ? ", tutte le voci" : ""} · automatico ${w[4] ? "acceso" : "spento"}</small>` : "");
+    (w && fin(w[0]) ? `<small class="ao-who">Ultimo salvataggio sulla scheda: ${alWhen(w[0])}, ${w[1] ? "da fuori casa" : "da casa"}, ${w[3] ? "app " + esc(w[3]) : "app vecchia (fino alla 1.96)"}${w[2] ? ", tutte le voci" : ""} · automatico ${w[4] ? "acceso" : "spento"}${kTxt ? " · cambiate: " + esc(kTxt) : ""}${fin(w[6]) && w[4] ? " · riaccensione " + upTxt(w[6]) : ""}</small>` : "");
 }
+/* la scheda ha davvero quello che hai scelto? (2.88, voluto dall'utente il 29/11/2026: aveva scelto «al 100%», la scheda era rimasta al 25% e alle
+   11:43 ha riacceso il solare). Si confrontano le scelte dello stacco con quello che la scheda dice di usare (data.ao: on, vs, up, warn), dopo aver
+   lasciato alla scheda il tempo di rispondere a un salvataggio fatto qui (20 s in casa, 2 minuti da fuori). Diverse: avviso nelle Impostazioni coi
+   due valori e i tasti «Rimanda alla scheda» / «Tieni quelle della scheda»; se dura più di 3 minuti anche fra gli avvisi della Dashboard */
+function upTxt(u){ return u >= 100 ? "al 100%" : u > 0 ? "al " + Math.round(u) + "%" : "mai"; }
+var aoSyncSince = 0;   // var: render può arrivare prima di questa riga
+function aoSync(){
+  const a = data && data.ao;
+  if (!a || !canWrite() || !data.cb || cfgPushT || Date.now() / 1000 - cfgSentAt < (mode === "remote" ? 120 : 20)) return null;
+  const d = [];
+  if (!!a.on !== !!S.aoOn) d.push({ k: "aoOn", t: "Stacco del solare", b: a.on ? "acceso" : "spento", m: S.aoOn ? "acceso" : "spento" });
+  if (S.aoOn && a.on) {
+    if (fin(a.vs) && fin(S.aoV) && Math.abs(a.vs - S.aoV) >= .05) d.push({ k: "aoV", t: "Soglia", b: nf(a.vs, 1) + " V", m: nf(S.aoV, 1) + " V" });
+    if (fin(a.up) && Math.round(a.up) !== Math.round(aoUpSet())) d.push({ k: "aoUp", t: "Riaccensione", b: upTxt(a.up), m: upTxt(aoUpSet()) });
+    if (fin(a.warn) && a.warn !== S.aoWarn) d.push({ k: "aoWarn", t: "Avviso prima", b: a.warn ? a.warn + " min" : "mai", m: S.aoWarn ? S.aoWarn + " min" : "mai" });
+  }
+  return d.length ? d : null;
+}
+function drawAoSync(){
+  const d = aoSync(), now = Date.now() / 1000;
+  aoSyncSince = d ? aoSyncSince || now : 0;
+  const el = $("ao-sync"); if (!el) return;
+  el.hidden = !d; if (!d) { el.innerHTML = ""; return; }
+  const sig = JSON.stringify(d); if (el.dataset.sig === sig) return; el.dataset.sig = sig;
+  el.innerHTML = `<b class="t">La scheda non ha le tue scelte</b><ul>${d.map(x => `<li><span>${x.t}</span><em><s>scheda</s>${esc(x.b)} · <s>qui</s>${esc(x.m)}</em></li>`).join("")}</ul>` +
+    `<div class="row"><button type="button" class="set-btn pri" data-sync="send">Rimanda alla scheda</button><button type="button" class="set-btn" data-sync="take">Tieni quelle della scheda</button></div>`;
+}
+$("ao-sync").addEventListener("click", e => {
+  const b = e.target.closest("[data-sync]"), d = aoSync(), a = data && data.ao; if (!b || !d || !a) return;
+  if (b.dataset.sync === "send") {   // si tolgono dalla base le voci diverse: il prossimo salvataggio le manda di sicuro
+    d.forEach(x => { if (cfgBase) { delete cfgBase[x.k]; if (x.k === "aoUp") delete cfgBase.aoBack; if (x.k === "aoV") delete cfgBase.aoSoc; } });
+    saveSettings(); toast("Rimando le scelte alla scheda");
+  } else {
+    d.forEach(x => { if (x.k === "aoOn") S.aoOn = !!a.on; if (x.k === "aoV") S.aoV = a.vs; if (x.k === "aoWarn") S.aoWarn = a.warn;
+      if (x.k === "aoUp") S.aoUp = a.up >= 100 ? 100 : a.up > 0 ? Math.min(95, Math.max(10, Math.round(a.up / 5) * 5)) : 0; });
+    saveSettings(); fillSettings(); nightMemo = {}; fc = null; fcAt = 0;
+  }
+  $("ao-sync").hidden = true; $("ao-sync").dataset.sig = ""; if (data) render(mode);
+});
 // lo stacco dell'inverter: il valore regolato sull'inverter e quello che la scheda conta alle batterie (il segno rosso del cursore), nello stesso posto
 function fillInvNote(){
   fillAoNote();
