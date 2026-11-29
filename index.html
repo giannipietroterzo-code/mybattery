@@ -16,36 +16,8 @@
 <title>MyBattery</title>
 <style>
 :root{
-  color-scheme: light;
-  --bg:#ECECE8; --surface:#FAFAF7; --ink:#1F1F1D; --muted:#6A6963; --line:#D8D7D1;
-  --frame:#2B2B29; --frame-ink:#C9C8C2;
-  --lith:#F5B800; --lith-tint:rgba(245,184,0,.22); --fill-tint:rgba(245,184,0,.42);
-  --sun:#9A7000; --sun-tint:rgba(245,184,0,.22);
-  --out:#5E5D58; --out-tint:rgba(94,93,88,.13); --logo-arc:#FFC929;
-  --alert:#C83A3A; --alert-tint:rgba(200,58,58,.12);
-  --good:#1E9E52; --good-tint:rgba(30,158,82,.12);
-  --warn:#C2410C; --warn-tint:rgba(194,65,12,.12);
-  --num: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    color-scheme: dark;
-    --bg:#161615; --surface:#20201E; --ink:#EDEDE8; --muted:#A09F98; --line:#33332F;
-    --frame:#0E0E0D; --frame-ink:#75746E;
-    --lith:#FFC929; --lith-tint:rgba(255,201,41,.18); --fill-tint:rgba(255,201,41,.2);
-    --sun:#FFC929; --sun-tint:rgba(255,201,41,.16);
-    --out:#A3A29B; --out-tint:rgba(163,162,155,.16);
-    --alert:#EF6262; --alert-tint:rgba(239,98,98,.16);
-    --good:#34C759; --good-tint:rgba(52,199,89,.16);
-    --warn:#FB923C; --warn-tint:rgba(251,146,60,.16);
-  }
-}
-:root[data-theme="dark"]{
+  /* un solo stile, Mecha scuro (2.57): i colori di base sono quelli scuri, Mecha ne ritocca una parte più sotto (2.85: tolti il tema chiaro e il
+     doppione per il tema scuro del sistema, che non si vedevano più) */
   color-scheme: only dark;
   --bg:#161615; --surface:#20201E; --ink:#EDEDE8; --muted:#A09F98; --line:#33332F;
   --frame:#0E0E0D; --frame-ink:#75746E;
@@ -55,6 +27,13 @@
   --alert:#EF6262; --alert-tint:rgba(239,98,98,.16);
   --good:#34C759; --good-tint:rgba(52,199,89,.16);
   --warn:#FB923C; --warn-tint:rgba(251,146,60,.16);
+  --logo-arc:#FFC929;
+  --num: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
 }
 *,*::before,*::after{box-sizing:inherit}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-text-size-adjust:100%}
@@ -88,15 +67,7 @@ body{height:100%;overflow:hidden}
 .pv-empty{margin:10px 2px 0;font-size:.9rem;color:var(--muted)}
 .pv-day h3{margin:24px 2px 4px;font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .pv-day .note{margin:0 2px 10px;font-size:.8rem;color:var(--muted)}
-.pv-rows{display:grid;gap:10px;padding:14px;border-radius:16px;background:var(--surface)}
-.pv-r{display:grid;grid-template-columns:5.6rem 1fr auto;align-items:center;gap:10px;font-size:.85rem}
-.pv-r span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pv-rb{position:relative;height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,var(--surface));overflow:hidden}
-.pv-rb i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--sun);transition:width .7s ease}
-.pv-r.low .pv-rb i{background:var(--warn)}
-.pv-rv{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
-.pv-rv small{font-weight:500;color:var(--muted);font-size:.78em}
-.vocw{--vs1:#2F6FDB;--vs2:#0E9F8E;--vs3:#B4479E;--vs4:#7A5AF0;padding:12px 10px 12px;border-radius:16px;background:var(--surface)}
+.vocw{--vs1:#5E97F7;--vs2:#2CC7B2;--vs3:#E57AD0;--vs4:#A08CFF;padding:12px 10px 12px;border-radius:16px;background:var(--surface)}
 .vocg{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
 .vocg text{font-size:9px;fill:var(--muted);font-variant-numeric:tabular-nums}
 .vocg .vax.now{fill:var(--ink);font-weight:700}
@@ -144,8 +115,6 @@ body{height:100%;overflow:hidden}
 #cellh .lim-g{margin:6px 2px 10px}#cellh .lim-n b{color:var(--ink);font-weight:600}#cellh .lim-n .lim-w{color:var(--warn)}
 .pv-tab small.ok{color:var(--good);font-weight:600}.pv-tab small.near{color:var(--warn);font-weight:600}
 .vocw-empty{margin:0 2px;padding:14px;border-radius:16px;background:var(--surface);font-size:.85rem;color:var(--muted)}
-@media (prefers-color-scheme: dark){:root .vocw{--vs1:#5E97F7;--vs2:#2CC7B2;--vs3:#E57AD0;--vs4:#A08CFF}}
-:root[data-theme="dark"] .vocw{--vs1:#5E97F7;--vs2:#2CC7B2;--vs3:#E57AD0;--vs4:#A08CFF}
 .pv-tab{width:100%;border-collapse:collapse;border-radius:16px;overflow:hidden;background:var(--surface);font-size:.85rem}
 .pv-tab th,.pv-tab td{padding:9px 12px;text-align:right;white-space:nowrap}
 .pv-tab th:first-child,.pv-tab td:first-child{text-align:left}
@@ -403,10 +372,6 @@ dialog[open]{animation:sheet-up .28s ease-out}
 .seg span{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border-radius:8px;font-size:.9rem;
   color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;transition:background .15s,color .15s}
 .seg span svg{width:15px;height:15px;flex:none}
-.seg.seg3{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
-.seg.seg4{grid-template-columns:repeat(4,1fr)}
-.pal span{flex-direction:column;gap:6px;padding:9px 2px 7px;font-size:.8rem}
-.pal i{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 .seg input:checked+span{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .seg input:focus-visible+span{outline:3px solid var(--sun);outline-offset:-1px}
 .names{display:grid;gap:10px;margin-top:8px}
@@ -879,21 +844,13 @@ footer{border-top:0;padding-top:0}
 
 
 
-/* ---------- stili (Impostazioni → Stile). Senza attributo: Classico; gli altri forzano data-theme="dark" ---------- */
-.g-tick,.g-deco,.g-gaps{display:none}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---------- stile Mecha (l'unico dalla 2.57) ---------- */
+.g-deco{display:none}
 .vu{font-size:.6em;font-weight:500;color:var(--muted);margin-left:.25em}
 
-/* arco a tacche (Terminale): 54 tacche che si accendono come una barra di LED */
-.g-tick line{stroke:var(--line);stroke-width:3.2;stroke-linecap:round}
-.g-tick line.on{stroke:var(--lith)}
-.gauge.low .g-tick line.on{stroke:var(--warn)}
-
-/* Hi-Tech: cruscotto quasi nero con griglia sottile, ciano luminoso, card con gli angoli a staffa, scritte monospaziate */
 
 
-/* Terminale: cyberdeck a fosfori verdi, card con angoli tagliati e barra a sinistra, tutto monospaziato,
-   titoli con prompt e cursore, arco a tacche come una barra di LED, pagina scelta in negativo */
+
 
 
 
@@ -954,7 +911,7 @@ footer{border-top:0;padding-top:0}
 [data-mecha] :is(.hero-card,.panel)::after{content:"";position:absolute;top:9px;right:24px;width:54px;height:7px;pointer-events:none;
   background:repeating-linear-gradient(-45deg,var(--lith) 0 3px,transparent 3px 7px)}
 [data-mecha] .hero-card{padding:15px 14px 20px}   /* 2.35: 5 px in meno in alto (dall'utente) */
-[data-mecha] :is(.soc .big,.soc .pct,.kpis dd,.pv-w,.pv-rv,section h2,.state,.tab,.kpis dt,.pv-n,.pv-st,.brand,.g-sub,.eta b){font-family:"Roboto Condensed","Arial Narrow","sans-serif-condensed","Helvetica Neue",Arial,sans-serif;font-stretch:condensed}
+[data-mecha] :is(.soc .big,.soc .pct,.kpis dd,.pv-w,section h2,.state,.tab,.kpis dt,.pv-n,.pv-st,.brand,.g-sub,.eta b){font-family:"Roboto Condensed","Arial Narrow","sans-serif-condensed","Helvetica Neue",Arial,sans-serif;font-stretch:condensed}
 [data-mecha] .soc .big{font-weight:700;letter-spacing:-.02em}
 [data-mecha] :is(.kpis dt,.state,.tab,.pv-st,.pv-n){text-transform:uppercase;letter-spacing:.06em}
 [data-mecha] :is(.kpis dd,.pv-w){font-weight:700}
@@ -993,7 +950,7 @@ footer{border-top:0;padding-top:0}
 [data-mecha] .tab .ti{border-radius:0;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);width:48px}
 [data-mecha] .tab[aria-selected="true"]{color:var(--lith)}
 [data-mecha] .tab[aria-selected="true"] .ti{background:var(--lith);color:#111}
-[data-mecha] :is(.pv-rows,.pv-tab){border-radius:0;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+[data-mecha] :is(.pv-tab){border-radius:0;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 [data-mecha] .pv-day h3{color:var(--lith)}
 
 /* Cyber: spazio nero con il bordo di un pianeta arancione, linee al neon giallo-oro col bagliore, numeri digitali
@@ -1412,10 +1369,10 @@ footer{border-top:0;padding-top:0}
 
 
 [data-mecha] .cab .slot{display:none}
-[data-mecha] .cab :is(.ch1,.ch2){fill:#141414;stroke:color-mix(in srgb,var(--lith) 70%,transparent);stroke-width:1.6}
+[data-mecha] .cab  .ch1{fill:#141414;stroke:color-mix(in srgb,var(--lith) 70%,transparent);stroke-width:1.6}
 [data-style="mecha"] .cab .ch1{display:inline}
-[data-mecha] .cab .m.low :is(.ch1,.ch2){stroke:var(--warn)}
-[data-mecha] .cab .m:is(:hover,:focus-visible) :is(.ch1,.ch2){stroke:var(--lith);stroke-width:2.2}
+[data-mecha] .cab .m.low  .ch1{stroke:var(--warn)}
+[data-mecha] .cab .m:is(:hover,:focus-visible)  .ch1{stroke:var(--lith);stroke-width:2.2}
 [data-mecha] .cab .hatch{display:inline;fill:none;stroke:var(--lith);stroke-width:2}
 [data-mecha] .cab .name{font:700 14px "Roboto Condensed","Arial Narrow","sans-serif-condensed","Helvetica Neue",Arial,sans-serif;font-stretch:condensed;text-transform:uppercase;letter-spacing:.04em}
 [data-mecha] .cab .pct{font:700 22px "Roboto Condensed","Arial Narrow","sans-serif-condensed","Helvetica Neue",Arial,sans-serif;font-stretch:condensed}
@@ -1444,22 +1401,19 @@ footer{border-top:0;padding-top:0}
 @keyframes comet-d{from{stroke-dashoffset:calc(-1 * var(--a,240px))}to{stroke-dashoffset:64px}}
 
 
-.cab .seg,.g-tick line{--off:var(--line)}
+.cab .seg{--off:var(--line)}
 .cab .seg.act{animation:seg-fill 1s ease-in-out infinite}
-.g-tick line.act{animation:seg-stroke 1s ease-in-out infinite}
 @keyframes seg-fill{0%,100%{fill:var(--off)}50%{fill:var(--lith)}}
 @keyframes seg-stroke{0%,100%{stroke:var(--off)}50%{stroke:var(--lith)}}
 
-.g-tick line{transition:stroke .2s}
 
-.gauge.intro .g-tick line{transition-delay:calc(var(--j,0) * 10ms)}
 .hist.intro{animation:scan-in 1.4s cubic-bezier(.3,.7,.2,1) both}
 @keyframes scan-in{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 
 @media (prefers-reduced-motion: reduce){
   .g-comet{display:none}
   
-  .cab .blink,.cab .seg.act,.g-tick line.act,.hist.intro,.prot .al-ico::after{animation:none !important}
+  .cab .blink,.cab .seg.act,.hist.intro,.prot .al-ico::after{animation:none !important}
   .conn.live .dot{animation:none}
   .cell{transition:none}
   dialog[open]{animation:none}
@@ -1633,8 +1587,6 @@ button.tdy-top{cursor:pointer}
           <circle class="g-arc g-fill" id="g-fill" cx="120" cy="120" r="96"/>
           <mask id="g-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><circle class="g-arc g-mask-c" id="g-mask-c" cx="120" cy="120" r="96"/></mask>
           <g class="g-comet" mask="url(#g-mask)"><circle cx="120" cy="120" r="96" stroke-dasharray="64 603.2" style="--L:64px;opacity:0.07"/><circle cx="120" cy="120" r="96" stroke-dasharray="42 603.2" style="--L:42px;opacity:0.12"/><circle cx="120" cy="120" r="96" stroke-dasharray="26 603.2" style="--L:26px;opacity:0.22"/><circle cx="120" cy="120" r="96" stroke-dasharray="14 603.2" style="--L:14px;opacity:0.42"/><circle cx="120" cy="120" r="96" stroke-dasharray="6 603.2" style="--L:6px;opacity:0.9"/></g>
-          <circle class="g-gaps" cx="120" cy="120" r="96"/>
-          <g class="g-tick" id="g-tick"></g>
         </svg>
         <div class="g-center">
           <div class="soc"><span class="big" id="soc">–</span><span class="pct">%</span></div>
@@ -2042,7 +1994,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.84"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.85"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -2061,7 +2013,7 @@ const MSG = {
   CELL_HIGH: ["Una cella si avvicina al limite alto", "Nessun intervento richiesto per ora."],
   CELL_LOW:  ["Una cella si avvicina al limite basso", "Nessun intervento richiesto per ora."],
   CELL_DIFF: ["Celle sbilanciate", "La differenza tra le celle è più alta del normale. Il BMS sta bilanciando."],
-  LOW_SOC:   ["Carica bassa", "La batteria è sotto la soglia di carica minima impostata."],
+  LOW_SOC:   ["Il BMS segnala carica bassa", "Sotto la soglia interna del suo BMS: la carica del BMS può essere diversa da quella vera."],
   TEMP_DIFF: ["Temperature diverse tra le celle", "Controlla che la batteria sia ben ventilata."],
   FAULT:     ["Guasto del BMS", "Il BMS segnala un guasto interno. Contatta il venditore."],
   // quelli che decide la scheda (o, senza scheda, la app con le stesse regole)
@@ -2739,7 +2691,7 @@ function drawSw(){
     box.innerHTML = `<div class="q-one" id="q-one"><span class="q-ico" id="q-ico"></span><div class="q-txt"><b id="q-state"></b><span id="q-sub"></span></div></div><div class="ql-sum q-cb" id="q-cb" hidden></div>${CB_CTL}`;
     cbCtlInit();
   }
-  const on = houseNow() === 1, cut = invCutNow(), h = data && data.house, cutAt = cut ? (data.open.find(r => r[0] === "INV_CUT") || [])[3] : null, ico = $("q-ico"), want = on ? "s" : "e";
+  const on = houseNow() === 1, cut = invCutNow(), cutAt = cut ? (data.open.find(r => r[0] === "INV_CUT") || [])[3] : null, ico = $("q-ico"), want = on ? "s" : "e";
   if (ico.dataset.v !== want) { ico.dataset.v = want; ico.innerHTML = on ? Q_SUN : Q_PLUG; }
   $("q-one").classList.toggle("cut", cut); $("q-one").classList.toggle("on", on);
   const hl = houseLive();   // hdc: la media della scheda, per tarare; hl.w: la casa adesso, come in «Energia adesso»
@@ -2876,7 +2828,7 @@ function drawSwLog(){
     const d = new Date(day0); d.setDate(d.getDate() - k); const a = d.getTime() / 1000, e = new Date(d); e.setDate(e.getDate() + 1); const b = e.getTime() / 1000, end = Math.min(b, now), len = b - a;
     const pc = t => ((t - a) / len * 100).toFixed(2); let seg = "", h = 0;
     if (t0 > a) seg += `<i class="ql-unk" style="left:0;width:${pc(Math.min(t0, end))}%"></i>`;
-    st.forEach(s => { const x = Math.max(a, s.a), y = Math.min(end, s.b); if (y <= x) return; if (s.on) { h += y - x; seg += `<i class="ql-on" style="left:${pc(x)}%;width:${pc(y) - pc(x)}%"></i>`; } else if (s.cut && s.a >= a && s.a < b) anyCut = true, seg += `<i class="ql-cut" style="left:${pc(s.a)}%"></i>`; });
+    st.forEach(s => { const x = Math.max(a, s.a), y = Math.min(end, s.b); if (y <= x) return; if (s.on) { h += y - x; seg += `<i class="ql-on" style="left:${pc(x)}%;width:${pc(y) - pc(x)}%"></i>`; } else if (s.cut && s.a >= a && s.a < b) { anyCut = true; seg += `<i class="ql-cut" style="left:${pc(s.a)}%"></i>`; } });
     if (end < b) seg += `<i class="ql-fut" style="left:${pc(end)}%;width:${(100 - pc(end)).toFixed(2)}%"></i>`;
     onS += h; seen += Math.max(0, end - Math.max(a, t0));
     rib += `<div class="ql-day"><span class="ql-dl">${k ? d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric" }) : "oggi"}</span><div class="ql-bar">${seg}</div><span class="ql-dh">${t0 >= end ? "–" : h ? qlDur(h) : "0"}</span></div>`;
@@ -3058,7 +3010,6 @@ function autoSrc(){
     (L.old ? ", più lo stesso periodo degli anni passati" : "") + (M.beta || M.gamma ? ", corretti con la temperatura prevista" : "") +
     (L.hod < 24 ? `; ${24 - L.hod} ore del giorno mai viste, stimate dalle altre` : "") + ".";
 }
-const AUTO_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="4" width="11" height="17.5" rx="2"/><path d="M10 2.2h4M9.5 15.5h5M9.5 11.5h5"/></svg>';
 let autoOpen = false;
 /* ---------- «Batterie su solare»: una sola sezione per autonomia, notte e spegnimento automatico (prima tre riquadri, con due orari di stacco
    diversi: le abitudini nell'autonomia, la stima semplice nella notte). Un solo orario per l'inverter: quello delle abitudini (autonomy) quando ci
@@ -3163,7 +3114,7 @@ function drawSolar(k, f){
   const box = $("solar"); if (!box) return;
   const P = solarPlan(k, f), na = P && nightAdvice(k, f);
   if (!P) { box.hidden = true; return; }
-  const { a, ev, hab, now, on, cut, ao, cb, lim, limE, weak, cbOff, cbOk, aoCan, aoLive, cutAt, aoAt, aoHab, aoRate, sunAt, mn, mnAt, first } = P;
+  const { a, ev, hab, now, on, cut, ao, lim, limE, weak, cbOff, cbOk, aoCan, aoLive, cutAt, aoAt, aoHab, aoRate, sunAt, mn, mnAt, first } = P;
   const ora = t => `${dayWord(t) === "oggi" ? "" : dayWord(t) + " "}alle ${hm(q15(t))}`;
   const show = (cls, ico, t, body, more = "") => { const h = `<div class="n-h"><span class="n-ico">${ico}</span><span class="n-t">${t}</span></div>${body}${more}`; box.hidden = false; box.className = "night sol " + cls; if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; } };
   // 2.81: con le simulazioni divise in due gruppi si dicono tutti e due (al posto di «una volta su cinque»)
@@ -3175,11 +3126,13 @@ function drawSolar(k, f){
   if (lim && ao && ao.st === 3) {
     const why = { cella: "una cella era sotto 3,00 V", volt: "la tensione era vicina allo stacco", carica: "la carica era arrivata al " + nf(lim, 0) + "%" }[ao.why] || "le batterie erano vicine allo stacco";
     let back = "Non la riaccende da sola: lo fai tu dal pulsante quando vuoi.", bt = "a mano";
-    if (ao.back > 0) { const full = ao.back >= 100, tgt = full ? 100 : lim + ao.back; let at = null;
-      const tgtM = full ? 99 : tgt + (weak ? weak.gap : 0);   // la scheda aspetta la più debole (firmware 0.56): per la media vuol dire più su
+    // la riaccensione aspetta sempre la più debole secondo il suo BMS (firmware 0.56), anche con la soglia in volt: qui si nomina sempre (2.85;
+    // prima con la soglia in volt diceva «le batterie», mentre l'avviso della scheda diceva «anche la più debole»)
+    if (ao.back > 0) { const full = ao.back >= 100, tgt = full ? 100 : lim + ao.back, wb = aoWeak(); let at = null;
+      const tgtM = full ? 99 : tgt + (weak ? weak.gap : 0);   // per la media vuol dire più su
       if (f && f.mid) for (let i = 1; i < f.mid.length; i++) if (f.mid[i] >= tgtM && f.mid[i] > f.mid[i - 1] && f.pv[i - 1] > 100) { at = f.t[i]; break; }
       bt = at ? hm(q15(at)) : f && f.mid ? "oltre 48 h" : full ? "al pieno" : "al " + nf(tgt, 0) + "%";   // senza previsione: la condizione, non un orario inventato
-      back = (full ? `La riaccende col sole quando le batterie sono <b>tutte al 100%</b> da un'ora${weak ? ` (la più indietro è la <b>${esc(weak.name)}</b>, ${alP(weak.soc)})` : ""}` : weak ? `La riaccende col sole quando anche la più debole (<b>${esc(weak.name)}</b>, adesso ${alP(weak.soc)}) arriva al <b>${nf(tgt, 0)}%</b>` : `La riaccende col sole quando le batterie arrivano al <b>${nf(tgt, 0)}%</b>`) + (at ? `: col sole previsto <b>${ora(at)}</b>.` : f && f.mid ? ", ma col sole previsto non ci arrivano nelle prossime 48 ore." : "."); }
+      back = (full ? `La riaccende col sole quando le batterie sono <b>tutte al 100%</b> da un'ora${wb ? ` (la più indietro è la <b>${esc(wb.name)}</b>, ${alP(wb.soc)})` : ""}` : wb ? `La riaccende col sole quando anche la più debole (<b>${esc(wb.name)}</b>, adesso ${alP(wb.soc)}) arriva al <b>${nf(tgt, 0)}%</b>` : `La riaccende col sole quando le batterie arrivano al <b>${nf(tgt, 0)}%</b>`) + (at ? `: col sole previsto <b>${ora(at)}</b>.` : f && f.mid ? ", ma col sole previsto non ci arrivano nelle prossime 48 ore." : "."); }
     // e se la rimettessi sulle batterie adesso? Gli stessi orari della sezione quando la casa è sulle batterie (autonomia: consumi soliti, sole
     // previsto). 2.11: nel riquadro dello spegnimento automatico non c'era più quanto durerebbero
     const tra = t => `${ora(t)} (tra ${dur(Math.max(0, t - now) / HOUR)})`;
@@ -3380,7 +3333,6 @@ function drawBankMem(){
   box.hidden = false; if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
 }
 const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
-const WARN_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>';
 /* ---------- meteo di oggi e di domani: a colpo d'occhio, e quanto ne viene ai pannelli. Si scorre di lato nello stesso riquadro ---------- */
 const WX_G = { sole: '<circle cx="24" cy="24" r="9"/><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M37.4 10.6l-3.5 3.5M14.1 33.9l-3.5 3.5"/>',
   poco: '<circle cx="17" cy="17" r="6.5"/><path d="M17 4v3.5M4 17h3.5M7.8 7.8l2.5 2.5M26.2 7.8l-2.5 2.5"/><path d="M16 39h19a7 7 0 0 0 1-13.9 10 10 0 0 0-19.2-2A8.5 8.5 0 0 0 16 39z"/>',
@@ -3507,7 +3459,7 @@ function drawFlow(k){
       `<text class="fn" x="52" y="221" text-anchor="middle">Pala</text><text class="fv" id="ft-wnd" x="52" y="239" text-anchor="middle"></text><text class="fa" id="fa-wnd" x="52" y="253" text-anchor="middle"></text></g>`;   /* tre righe sotto ogni cerchio (2.34, richiesta dell'utente) */
     $("fw-g").addEventListener("click", () => goPage(5));
   }
-  const v = fin(k.v) && k.v > 40 ? k.v : NOMV, { pv, prod, bat, on: onBank, dc, ac, meas, w: home } = houseLive(k);   // la casa: la stessa cifra del chip e della pagina Pannelli
+  const v = fin(k.v) && k.v > 40 ? k.v : NOMV, { prod, bat, on: onBank, dc, ac, meas, w: home } = houseLive(k);   // la casa: la stessa cifra del chip e della pagina Pannelli
   const amp = w => w === null ? "" : nf(Math.abs(w) / v, Math.abs(w) / v < 10 ? 1 : 0) + " A";
   const set = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
   const flow = (id, w, rev, color) => { const e = $(id); const on = w !== null && Math.abs(w) >= 15;
@@ -3660,7 +3612,6 @@ async function remDecrypt(buf){
   await remKeyOf();
   return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(4, 16) }, remKeyC.key, buf.slice(16)));
 }
-const r1 = v => Math.round(v * 10) / 10;
 /* le impostazioni condivise da fuori casa: arrivano col pacchetto da 10 minuti e, per 5 minuti dopo ogni salvataggio, anche con la diretta
    (firmware 0.49). Vince la copia più nuova (cfg_at della scheda): il pacchetto delle 17:30 portava ancora quelle delle 17:29 quando la
    diretta aveva già quelle delle 17:30, e la app mostrava l'automatico spento anche se sulla scheda era acceso. */
@@ -4203,14 +4154,6 @@ function render(m){
   const gf = !k.on || !fin(k.soc) ? 0 : introPhase ? 1 : Math.max(0, Math.min(100, k.soc)) / 100;
   const dash = `${(452.4 * gf).toFixed(1)} 603.2`;
   $("g-fill").style.strokeDasharray = dash;
-  // pulsa solo l'elemento che si sta riempiendo (in carica) o svuotando (in scarica): gli altri restano fermi
-  const up = k.on > 0 && !introPhase && k.i > 0.5, down = k.on > 0 && !introPhase && k.i < -0.5;
-  const level = (els, frac) => {
-    const n = els.length, lit = !k.on ? 0 : up ? Math.floor(frac * n) : down ? Math.ceil(frac * n) : Math.round(frac * n);
-    const act = up ? lit : down ? lit - 1 : -1;
-    els.forEach((e, i) => { e.classList.toggle("on", i < lit && i !== act); e.classList.toggle("act", i === act); });
-  };
-  level([...$("g-tick").children], gf); // Terminale: 54 tacche
   gaugeFlow($("gauge"), $("g-mask-c"), k, gf);
   // energia che la casa può ancora usare: quella nel banco meno la parte sotto lo stacco dell'inverter
   const useKwh = k.on && fin(k.soc) && k.full > 0 ? whAbove(k) / 1000 : NaN;
@@ -5347,7 +5290,7 @@ function drawForecast(){
     svg.innerHTML = `<text x="170" y="76" text-anchor="middle" fill="var(--muted)" font-size="11">${msg}</text>`;
     return;
   }
-  const n = fc.t.length, X = i => i / (n - 1) * FW, now = fc.t[0];
+  const n = fc.t.length, now = fc.t[0];
 
   // i tre giorni: tempo previsto ed energia attesa dal sole
   const d0 = new Date(now * 1000); d0.setHours(0, 0, 0, 0);
@@ -5451,12 +5394,14 @@ function dsgEta(k, f){
 // una riga di stato diventa un avviso: il testo del codice, con i valori di adesso quando aiutano
 function openAlert([code, sev, who, at], bs, k, f){
   if (sev === "info" || (code === "PV_OFFLINE" && !S.alOff)) return null;
+  // la carica bassa del BMS di una batteria non serve se c'è già quella sulla tua soglia (2.85: due avvisi per la stessa cosa)
+  if (code === "LOW_SOC" && (data.open || []).some(r => r[0] === "BANK_LOW")) return null;
   const b = who >= 0 && who < 10 ? bs[who] : null, g = who >= 10 && Array.isArray(data.pv) ? data.pv.find(x => x.addr === who - 10) : null, inv = data.inv || {};
   let [t, d] = msg(code);
   if (code === "INV_RISK") d = riskWhy(inv, k) + d;
   else if (code === "INV_NEAR" && fin(k.v)) t = `Batterie a ${nf(k.v, 1)} V: vicino allo stacco`;
   else if (code === "BANK_LOW" && fin(k.soc)) {   // 2.84, testo voluto dall'utente: come la notifica della scheda
-    t = `Batterie al ${nf(k.soc, 0)}%`;
+    t = `Batterie al ${nf(Math.floor(k.soc), 0)}%`;   // per difetto, come la notifica: mai «al 15%, sotto il 15%»
     const e = dsgEta(k, f);
     d += e ? (e.h <= 0 ? " Stacco del solare a momenti." : ` Stacco del solare tra ${dur(e.q || e.h)}.`) : !houseNow() ? " Casa su Enel." : k.i > 0.5 ? " Le batterie si stanno caricando." : "";
   }
@@ -6398,15 +6343,10 @@ function drawCabinet(bs, lowSoc){
       const y = Y0 + i * (RH + GAP), cy = y + RH / 2;
       let meter = "";
       for (let j = 0; j < 10; j++) meter += `<rect class="seg" x="${(170 + j * 9.6).toFixed(1)}" y="${cy - 12}" width="6.6" height="24" rx="2"/>`;
-      // forme alternative della riga, spente di base: angoli tagliati (Mecha, Mecha 2, Terminale), staffe (Hi-Tech),
-      // barra a sinistra (Terminale), tratteggio (Mecha), alette ai lati (Cyber)
+      // forme Mecha della riga: angoli tagliati e tratteggio (2.85: tolte quelle degli stili che non ci sono più)
       const c = 12, b = y + RH, deco =
         `<path class="deco ch1" d="M${1 + c} ${y}H339V${b - c}L${339 - c} ${b}H1V${y + c}Z"/>` +
-        `<path class="deco ch2" d="M1 ${y}H${339 - c}L339 ${y + c}V${b}H${1 + c}L1 ${b - c}Z"/>` +
-        `<path class="deco brk" d="M1 ${y + 9}V${y}H10M330 ${y}H339V${y + 9}M339 ${b - 9}V${b}H330M10 ${b}H1V${b - 9}"/>` +
-        `<rect class="deco bar" x="1" y="${y}" width="3" height="${RH}"/>` +
-        `<path class="deco hatch" d="${[0, 1, 2, 3, 4, 5].map(k => `M${286 + k * 6} ${y + 8}L${290 + k * 6} ${y + 3}`).join("")}"/>` +
-        `<path class="deco side" d="M1 ${cy - 11}V${cy + 11}M339 ${cy - 11}V${cy + 11}"/>`;
+        `<path class="deco hatch" d="${[0, 1, 2, 3, 4, 5].map(k => `M${286 + k * 6} ${y + 8}L${290 + k * 6} ${y + 3}`).join("")}"/>`;
       rows += `<g class="m" data-i="${i}" role="button" tabindex="0" style="--d:${i * 90}ms"><rect class="slot" x="1" y="${y}" width="338" height="${RH}" rx="12"/>${deco}` +
         `<text class="mono idx" x="13" y="${cy - 4}">${String(i + 1).padStart(2, "0")}</text>` +
         `<circle class="dot run" cx="16" cy="${cy + 9}" r="3.4"/><circle class="dot alm" cx="26" cy="${cy + 9}" r="3.4"/>` +
@@ -6875,7 +6815,7 @@ function drawInv(k){
    Dove la casa era su Enel la linea si interrompe (dall'inverter non usciva niente da registrare) */
 function drawInvRun(now){
   const svg = $("inv-run"); if (!svg) return;
-  const W = 340, H = 130, l = 34, r = 8, t0 = 10, b = 112, from = now - 3600, X = t => l + (t - from) / 3600 * (W - l - r);
+  const W = 340, l = 34, r = 8, t0 = 10, b = 112, from = now - 3600, X = t => l + (t - from) / 3600 * (W - l - r);
   const B = Object.assign({}, W1B || lsGet(W1B_KEY) || {}); (data && Array.isArray(data.m1) ? data.m1 : []).forEach(x => { if (Array.isArray(x) && fin(x[0])) B[x[0]] = x; });
   const mins = Object.values(B).filter(x => Array.isArray(x) && x.length >= 12 && x[8] > 0 && fin(x[11]) && x[0] >= from && x[0] <= now).map(x => ({ t: x[0] + 30, w: x[11], m: true }));
   const has = new Set(mins.map(x => x.t - 30)), pts = mins.concat(invRun.filter(x => x.t >= from && !has.has(Math.floor(x.t / 60) * 60))).sort((x, y) => x.t - y.t);
@@ -7617,7 +7557,7 @@ const netWhy = r => NET_WHY[r] || `motivo ${r}`;
 function netOf(d){ const n = d && d.net; return n && Array.isArray(n.b) && n.b.length && Array.isArray(n.b[0]) ? n : null; }
 // una riga per avvio: quanto ci ha messo a entrare e, se ha faticato, perché
 function netLine(b){
-  const [, , , join, tries, nRef, ref, assoc, seen, ch, apN, resets, drops, out] = b, why = Array.isArray(ref) && ref.length ? [...new Set(ref)].map(netWhy).join(", ") : "";
+  const [, , , join, tries, nRef, ref, , seen, ch, apN, resets, drops, out] = b, why = Array.isArray(ref) && ref.length ? [...new Set(ref)].map(netWhy).join(", ") : "";
   const sig = seen < 0 ? `router visto a ${nf(seen, 0).replace("-", "−")} dBm${ch ? " sul canale " + ch : ""}` : seen === 1 ? "router non visto nella ricerca" : "";
   const extra = [nRef ? `${nRef} ${nRef === 1 ? "rifiuto" : "rifiuti"}: ${why}` : "", nRef && sig ? sig : "", resets ? `parte «router» rifatta ${resets} ${resets === 1 ? "volta" : "volte"}` : "",
     nRef && apN ? `${apN} ${apN === 1 ? "telefono" : "telefoni"} sulla rete «MyBattery»` : "", drops ? `persa ${drops} ${drops === 1 ? "volta" : "volte"}` : ""].filter(Boolean).join(" · ");
@@ -7843,10 +7783,6 @@ $("set-reset").addEventListener("click", () => {
 
 $("ver").textContent = APP_VERSION;
 $("app-ver").textContent = "v" + APP_VERSION;
-$("g-tick").innerHTML = Array.from({length: 54}, (_, i) => {
-  const a = (135 + i * 270 / 53) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
-  return `<line style="--j:${i}" x1="${(120 + 84 * c).toFixed(1)}" y1="${(120 + 84 * sn).toFixed(1)}" x2="${(120 + 106 * c).toFixed(1)}" y2="${(120 + 106 * sn).toFixed(1)}"/>`;
-}).join("");
 
 /* ---------- aggiornamenti senza chiudere la app. La pagina aperta resta quella caricata: chi la tiene sempre aperta (il telefono Monitor)
    restava alla versione vecchia finché qualcuno non la chiudeva e riapriva. Ora la pagina si ricarica da sola, secondo da dove viene:
