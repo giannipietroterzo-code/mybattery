@@ -2038,7 +2038,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.89"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.90"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -5459,8 +5459,18 @@ function dsgEta(k, f){
 // una riga di stato diventa un avviso: il testo del codice, con i valori di adesso quando aiutano
 function openAlert([code, sev, who, at], bs, k, f){
   if (sev === "info" || (code === "PV_OFFLINE" && !S.alOff)) return null;
-  // la carica bassa del BMS di una batteria non serve se c'è già quella sulla tua soglia (2.85: due avvisi per la stessa cosa)
-  if (code === "LOW_SOC" && (data.open || []).some(r => r[0] === "BANK_LOW")) return null;
+  // doppioni (2.85, poi 2.90 voluto dall'utente: «troppi avvisi»): la carica bassa del BMS di una batteria non serve se c'è già quella sulla tua
+  // soglia o se la scheda ha già staccato il solare; con il solare staccato non serve neanche la carica bassa delle batterie; l'avviso «sta per
+  // staccare» non serve se c'è la carica bassa, che dice già fra quanto stacca
+  const isOpen = c => (data.open || []).some(r => r[0] === c);
+  if (code === "LOW_SOC" && (isOpen("BANK_LOW") || isOpen("CB_AUTO") || isOpen("AO_SOON"))) return null;
+  if (code === "BANK_LOW" && isOpen("CB_AUTO")) return null;
+  if (code === "AO_SOON" && isOpen("BANK_LOW")) return null;
+  if (code === "CB_AUTO") {   // non è una protezione del BMS: è la scheda che ha fatto quello che le hai chiesto. Col motivo vero e la riaccensione della scheda
+    const a = data.ao || {}, u = aoUpBoard(a);
+    const why = a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, a un passo dallo stacco` : a.why === "vera" ? `carica vera al ${nf(a.soc, 1)}%` : a.why === "soglia" && fin(a.vr) ? `a riposo ${nf(a.vr, 1)} V, sotto la soglia` : "batterie alla soglia";
+    return { id: "o" + code + who, sev: "alarm", who: "Solare", at, t: "Staccato dalla scheda", d: `${why[0].toUpperCase() + why.slice(1)}: la casa è su Enel. ` + (u >= 100 ? "Riaccende col sole quando le batterie sono tutte al 100% da un'ora." : u ? `Riaccende col sole quando la più debole arriva al ${Math.round(u)}%.` : "Riaccendila tu dal pulsante.") };
+  }
   const b = who >= 0 && who < 10 ? bs[who] : null, g = who >= 10 && Array.isArray(data.pv) ? data.pv.find(x => x.addr === who - 10) : null, inv = data.inv || {};
   let [t, d] = msg(code);
   if (code === "INV_RISK") d = riskWhy(inv, k) + d;
@@ -5528,32 +5538,40 @@ function appAlerts(bs, k, f){
         push({ id: "tip" + dkey(now), sev: "tip", t: `Pieno verso le ${hm(q15(at))}`, d: (sp && sp.kwh >= 1 ? `Dopo restano circa ${nf(sp.kwh, sp.kwh < 10 ? 1 : 0)} kWh di sole che i pannelli non potranno dare` : "Dopo c'è energia in più") +
           ": buon momento per lavatrice, forno o scaldabagno." + (houseNow() ? "" : " La casa è su Enel: portala sulle batterie per usarli.") }); } }
   }
-  // pannelli: la prossima alba col modello e la previsione del grafico, le albe anomale e la resa di oggi
+  // pannelli: la prossima alba col modello e la previsione del grafico, le albe anomale e la resa di oggi. La tensione all'alba è un avviso solo
+  // per tutti i gruppi (2.90: prima uno per gruppo, due o tre con lo stesso testo)
+  const vocHi = [];
   vocSeries().forEach(s => {
     const g = s.g, c = S.pv[g.addr] || {}, nx = s.fc[0], bad = s.all[s.all.length - 1];
-    if (nx && !pvIsOff(g) && nx.top >= pvWarnAt(s.vmax)) {
-      const lim = g.fc && fin(g.fc.l) ? g.fc.l : pvLim(s.vmax), over = nx.hi >= lim, day = dayWord(nx.t);
-      push({ id: "pvfc" + g.addr + "-" + dkey(nx.t), sev: "fc", who: pvName(g), dawn: nx.t, t: `${day[0].toUpperCase() + day.slice(1)} all'alba fino a ~${nf(nx.top, 0)} V`,
-        d: `Previsti ${nf(nx.air, 0).replace("-", "−")} °C verso le ${hm(nx.t)}, limite ~${nf(lim, 0)} V. ${nx.g < VOC_GREF ? `Col cielo previsto (~${nf(nx.g, 0)} W/m²) più probabile ~${nf(nx.v, 0)} V; ${nf(nx.top, 0)} V se si apre il sole. ` : ""}` +
-          (over ? `${dkey(nx.t) === dkey(now) ? "Prima dell'alba" : "Stasera"} apri il sezionatore di questo gruppo e richiudilo a sole alto.` : "Tienilo d'occhio se scende ancora la temperatura.") });
-    }
+    if (nx && !pvIsOff(g) && nx.top >= pvWarnAt(s.vmax)) vocHi.push({ g, nx, lim: g.fc && fin(g.fc.l) ? g.fc.l : pvLim(s.vmax) });
     if (bad && bad.x && dkey(bad.t) === dkey(now)) push({ id: "pvdiode" + g.addr + "-" + dkey(bad.t), sev: "alarm", who: pvName(g), at: bad.t,
       t: `All'alba ${nf(bad.v, 0)} V${fin(bad.e) ? ` invece di ${nf(bad.e, 0)}` : ""}`, d: `Manca ${bad.x > 1 ? "la tensione di circa " + bad.x + " pannelli" : "circa un pannello"} su ${c.n / (c.s || 1)} in serie: un diodo di bypass o un pannello in corto. Misura col tester la Voc dei pannelli di questo gruppo.` });
   });
+  if (vocHi.length) {
+    const top = vocHi.reduce((a, b) => b.nx.top - b.lim > a.nx.top - a.lim ? b : a), nx = top.nx, day = dayWord(nx.t), over = vocHi.filter(x => x.nx.hi >= x.lim);
+    push({ id: "pvfc-" + dkey(nx.t), sev: "fc", who: vocHi.length > 1 ? "Pannelli" : pvName(top.g), dawn: nx.t, t: `${day[0].toUpperCase() + day.slice(1)} all'alba fino a ~${nf(nx.top, 0)} V`,
+      d: (vocHi.length > 1 ? vocHi.map(x => `${pvName(x.g)} ~${nf(x.nx.top, 0)} V`).join(", ") + ` (limite ~${nf(top.lim, 0)} V). ` : `Limite ~${nf(top.lim, 0)} V. `) +
+        `Previsti ${nf(nx.air, 0).replace("-", "−")} °C verso le ${hm(nx.t)}. ` +
+        (over.length ? `${dkey(nx.t) === dkey(now) ? "Prima dell'alba" : "Stasera"} apri il sezionatore di ${over.map(x => pvName(x.g)).join(" e ")} e richiudilo a sole alto.` : "Tienilo d'occhio se scende ancora la temperatura.") });
+  }
   // non nei giorni in cui i regolatori hanno tagliato (2.53): il 20/11, con le batterie piene dalle 14:29, ognuno ha smesso per conto suo e
   // l'avviso dava Pollaio al −38 % e Pannellini al −60 %
   const cutDay = k.soc >= 95 || !!(data.bank && data.bank.full_t >= midnight(now)) || (D => !!(D && D[6].h))(lostDays(model, now));
   if (S.alPv && Array.isArray(data.pv) && hr >= 13 && !cutDay) {
     const gs = data.pv.filter(g => g.online !== false && fin(dayRatio(g))), rs = gs.map(dayRatio), best = Math.max(0, ...rs);
-    if (gs.length > 1 && best >= .25) gs.forEach((g, j) => { if (rs[j] < best * .7)
-      push({ id: "pvlow" + g.addr, sev: "alarm", who: pvName(g), t: `Oggi rende il ${nf((1 - rs[j] / best) * 100, 0)}% meno degli altri`, d: strGone(g, 1 - rs[j] / best) || "Pannelli sporchi, un'ombra nuova o una stringa saltata." }); });
+    // un avviso solo per tutti i gruppi che rendono meno (2.90)
+    const low = gs.map((g, j) => ({ g, l: 1 - rs[j] / best })).filter(x => gs.length > 1 && best >= .25 && x.l > .3).sort((a, b) => b.l - a.l);
+    if (low.length) push({ id: "pvlow", sev: "alarm", who: low.length > 1 ? "Pannelli" : pvName(low[0].g),
+      t: low.length > 1 ? `Oggi ${low.length} gruppi rendono meno` : `Oggi rende il ${nf(low[0].l * 100, 0)}% meno degli altri`,
+      d: low.map(x => (low.length > 1 ? `${pvName(x.g)} −${nf(x.l * 100, 0)}%: ` : "") + ((t => low.length > 1 ? t.replace(/^Il /, "il ") : t)(strGone(x.g, x.l)) || (low.length > 1 ? "pannelli sporchi, un'ombra nuova o una stringa saltata." : "Pannelli sporchi, un'ombra nuova o una stringa saltata."))).join(" ") });
   }
   return out;
 }
 // l'elenco di adesso: prima le protezioni, poi gli allarmi; a parità, il più recente
 function alertsNow(bs, k, f){
+  // sempre dal più recente in alto (2.90, voluto dall'utente); il colore dice la gravità
   const open = Array.isArray(data.open) ? data.open : localOpen(bs, k), rank = { prot: 0, alarm: 1, fc: 2, mute: 3, tip: 4 };
-  const items = [...open.map(r => openAlert(r, bs, k, f)).filter(Boolean), ...appAlerts(bs, k, f)].sort((a, b) => rank[a.sev] - rank[b.sev] || b.at - a.at);
+  const items = [...open.map(r => openAlert(r, bs, k, f)).filter(Boolean), ...appAlerts(bs, k, f)].sort((a, b) => (b.at || 0) - (a.at || 0) || rank[a.sev] - rank[b.sev]);
   alSinceKeep();
   return alNow = items;
 }
