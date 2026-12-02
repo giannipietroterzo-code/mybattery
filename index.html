@@ -284,6 +284,9 @@ a.set-btn{text-decoration:none}
 .hist{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
 .prod{width:100%;height:auto;display:block}
 .legend i.pr-w{height:3px;border-radius:0;background:var(--ink);vertical-align:3px}
+.legend i.pvv-l{height:3px;border-radius:0;vertical-align:3px}
+.legend i.pvv-w{height:0;border-radius:0;border-top:2px dashed var(--warn);background:none;vertical-align:3px}
+.legend i.pvv-x{height:0;border-radius:0;border-top:2px solid var(--alert);background:none;vertical-align:3px}
 .hist-read{margin:0 0 8px;min-height:2.9em;font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .hist-read b{color:var(--ink);font-weight:600}
 .hist-read .in{color:var(--sun)} .hist-read .out{color:var(--out)}
@@ -1689,6 +1692,12 @@ button.tdy-top{cursor:pointer}
         <div class="pv-day" id="pv-day"></div>
         <p class="pv-empty" id="pv-empty" hidden>I gruppi di pannelli compaiono quando la scheda legge i regolatori Epever.</p>
       </section>
+      <section class="panel" aria-labelledby="h-pvv" id="pvv-sec" hidden>
+        <h2 id="h-pvv">Tensione dei pannelli, oggi</h2>
+        <p class="hist-read" id="pvv-read"></p>
+        <svg class="prod" id="pvv" viewBox="0 0 340 160" role="img" aria-label="Tensione dei tre gruppi di pannelli durante la giornata, con la soglia di avviso e il limite dei regolatori"></svg>
+        <p class="legend" id="pvv-leg"></p>
+      </section>
       <section class="panel plain" aria-labelledby="h-pvi" id="pvin-sec" hidden>
         <h2 id="h-pvi">Interruttori dei pannelli</h2>
         <div class="pv-in" id="pv-in"></div>
@@ -2038,7 +2047,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.91"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.92"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -3413,6 +3422,37 @@ function wxKind(c, sun){
 /* i kWh dei pannelli in una giornata di calendario (n = 0 oggi, 1 domani…), uno per tutti (scheda del meteo, giorni della previsione, avviso «poco
    sole»): di oggi quello già prodotto (dai regolatori) più quello atteso nelle ore che restano. Atteso = lo stesso sole delle previsioni (pvAhead);
    senza la mappa del sole imparata, la potenza installata col meteo (est), e senza meteo il sole medio delle ultime settimane */
+/* la giornata di pieno (2.92, voluta dall'utente il 02/12/2026). Il BMS pareggia le celle solo vicino al pieno (da 3,45 V per cella), e senza pieni
+   lo sbilanciamento resta: Master 205 mV, Batteria 3 135 mV in cima al pieno del 24/11, poi nessun pieno per una settimana. Se l'ultimo pieno è di
+   più di 7 giorni fa e il sole previsto, con la casa su Enel, riempie le batterie entro le 13 (così restano qualche ora in float a bilanciare):
+   la sera prima «Domani giornata buona per un pieno», la mattina stessa «Oggi …». Il conto: dalla carica prevista all'alba (o da quella di adesso
+   la mattina) al 100%, più il 15% di perdite e 60 W dell'impianto, contro i kWh dei pannelli ora per ora del modello (kwhAhead). Notifica ntfy alle
+   19:30 della sera prima, una sola volta per giorno. */
+function fullDay(k, f, now, hr){
+  const M = model && model.prof ? model : null, lastFull = data && data.bank && fin(data.bank.full_t) && data.bank.full_t > 0 ? data.bank.full_t : 0;
+  if (!M || !fin(k.soc) || (lastFull && now - lastFull < 7 * DAY)) return null;
+  const n = hr >= 15 ? 1 : hr < 10 ? 0 : -1; if (n < 0) return null;
+  const d0 = dayAdd(midnight(now), n), c = simCtx(M, now), start = n ? d0 : now;
+  let soc0 = k.soc;
+  if (n && f && Array.isArray(f.t)) { const i = f.t.findIndex(t => t >= d0 + 7 * HOUR); if (i >= 0 && fin(f.mid[i])) soc0 = f.mid[i]; }
+  const need = (100 - clamp(soc0, 0, 100)) / 100 * bankWh(k) / 1000 * 1.15;
+  if (need < 1) return null;                                 // già quasi piene: il pieno arriva da solo
+  let cum = 0, fullAt = null;
+  for (let t = d0 + 5 * HOUR; t < d0 + 15 * HOUR && fullAt === null; t += HOUR) {
+    const a = Math.max(t, start); if (a >= t + HOUR) continue;
+    const e = kwhAhead(M, c.ahead, a, t + HOUR); if (e.pv === null) return null;
+    const g = e.pv - .06 * (t + HOUR - a) / HOUR;
+    if (g > 0 && cum + g >= need) fullAt = a + (need - cum) / g * (t + HOUR - a); else cum += Math.max(0, g);
+  }
+  if (fullAt === null || fullAt > d0 + 13 * HOUR) return null;
+  const word = n ? "Domani" : "Oggi", until = Math.max(d0 + 14 * HOUR, Math.ceil((fullAt + 2.5 * HOUR) / HOUR) * HOUR), days = lastFull ? Math.floor((now - lastFull) / DAY) : null;
+  const u = aoUpBoard(data.ao || {}), ao = data.ao || {};
+  return { id: "fullday-" + dkey(d0), sev: "tip", who: "Batterie", ntfyAt: n ? Math.max(now, d0 - DAY + 19.5 * HOUR) : now,
+    t: `${word} giornata buona per un pieno`,
+    d: `${days !== null ? `L'ultimo pieno è di ${days} giorni fa` : "Non c'è ancora un pieno registrato"}: senza pieni il BMS non pareggia le celle. Con la casa su Enel ` +
+      `i pannelli riempiono le batterie verso le ${hm(q15(fullAt))} e poi le tengono in float a bilanciare. Tieni la casa su Enel ${n ? "dal mattino " : ""}fino alle ${hm(until)}` +
+      (ao.on && u > 0 && u < 100 ? `, e metti la riaccensione «al 100%»: al ${Math.round(u)}% la scheda la riporterebbe sulle batterie prima.` : ao.on && u >= 100 ? `: con la riaccensione «al 100%» la scheda lo fa da sola.` : ".") };
+}
 function pvDay(n){
   if (!data) return null;
   const now = nowOf(data), d0 = dayAdd(midnight(now), n), M = model && model.prof ? model : null, c = M ? simCtx(M, now) : null;
@@ -3709,6 +3749,7 @@ async function remApply(b, fresh){
   if (Array.isArray(b.full)) fullTake(b.full);   // l'archivio dei pieni (firmware 0.78)
   if (Array.isArray(b.pvbak)) pvbakTake(b.pvbak);   // le copie delle impostazioni dei regolatori (firmware 0.90)
   if (Array.isArray(b.wpk)) wpkTake(b.wpk);   // il picco della pala per quarto d'ora (firmware 0.63)
+  if (b.pvv && Array.isArray(b.pvv.v)) pvvTake(b.pvv);   // i volt dei pannelli della giornata (firmware 1.03)
   fcCap = fin(b.s.fc_last);
   if (fresh && Array.isArray(b.log)) { const rows = b.log.filter(validRow); if (rows.length) await db.put(rows); logSrc = ""; await realLog(); relearn(); }
 }
@@ -4238,6 +4279,7 @@ function render(m){
   $("k-t2").className = "k-sub" + (k.tspread >= 5 ? " warn" : "");
 
   drawPv(data.pv, k);
+  try { pvvPull(); drawPvv(); } catch (e) { console.error(e); }
   try { drawCellH(); } catch (e) { console.error(e); }
   drawSw();
   drawFlow(k);
@@ -4320,6 +4362,66 @@ function prodSeries(now){
   });
   const wind = [...byH.values()].sort((a, b) => a.t - b.t).map(o => ({ t: o.t, w: o.n >= 2 ? o.s / o.n : null }));
   return { t0, pv, wind };
+}
+/* ---------- la tensione dei tre gruppi nella giornata (2.92, firmware 1.03; voluto dall'utente il 02/12/2026) ----------
+   La scheda tiene per ogni gruppo la tensione più alta di ogni 5 minuti della giornata italiana ({d: mezzanotte, s: 300, v: [[g1, g2, g3] in
+   decimi di volt, 0 = non letta]}): in casa GET /api/pvv quando cambia pvv_at, da fuori casa nel pacchetto. Il telefono tiene quello che ha visto
+   (un riavvio della scheda azzera la sua copia: si prende il più alto dei due). Tre linee, una per gruppo; dietro, la fascia fra la soglia di
+   avviso della scheda (pvWarnAt) e il limite dei regolatori alla temperatura di adesso (pvLim): i tratti dentro la fascia si colorano. */
+const PVV_KEY = "mybattery.pvv", PVV_COL = ["var(--sun)", "var(--ink)", "#5BC8E8"];
+let PVV = null, pvvSeen = null, pvvBusy = false;
+function pvvTake(j){
+  if (!PVV) PVV = (v => v && fin(v.d) && Array.isArray(v.v) ? v : null)(lsGet(PVV_KEY));
+  if (!j || !fin(j.d) || !j.d || !Array.isArray(j.v)) return;
+  if (!PVV || PVV.d !== j.d) PVV = { d: j.d, v: [] };
+  j.v.forEach((r, i) => { if (!Array.isArray(r)) return; const o = PVV.v[i] || []; PVV.v[i] = r.map((x, k) => Math.max(fin(x) ? x : 0, fin(o[k]) ? o[k] : 0)); });
+  lsSet(PVV_KEY, PVV);
+}
+async function pvvPull(){
+  if (!PVV) pvvTake(null);
+  if (pvvBusy || mode !== "live" || !data || !("pvv_at" in data) || data.pvv_at === pvvSeen) return;
+  pvvBusy = true;
+  try { const j = await (await bFetch("/api/pvv", { cache: "no-store" })).json(); pvvSeen = data.pvv_at; pvvTake(j); drawPvv(); } catch (e) {}
+  pvvBusy = false;
+}
+function drawPvv(){
+  const sec = $("pvv-sec"), svg = $("pvv"), gs = Array.isArray(data && data.pv) ? data.pv : [];
+  const now = nowOf(data), today = PVV && now - PVV.d < DAY + 2 * HOUR && now >= PVV.d ? PVV : null;
+  sec.hidden = !gs.length || !isReal();
+  if (sec.hidden) return;
+  const rows = today ? today.v : [], pts = gs.map((g, k) => rows.map((r, i) => ({ t: today.d + i * 300 + 150, v: (r[k] || 0) / 10 })).filter(p => p.v >= 20));
+  const all = pts.flat();
+  if (all.length < 2) { svg.innerHTML = `<text x="170" y="80" text-anchor="middle" fill="var(--muted)" font-size="11">${fin(data.pvv_at) ? "Compare quando i pannelli danno tensione" : "Serve il firmware 1.03 della scheda"}</text>`; svg.dataset.h = ""; $("pvv-read").textContent = ""; $("pvv-leg").innerHTML = ""; return; }
+  // soglie: quelle del gruppo più stretto (con tre regolatori uguali sono le stesse)
+  const lim = Math.min(...gs.map(g => pvLim(g.vmax || 150))), warn = Math.min(...gs.map(g => pvWarnAt(g.vmax || 150)));
+  const W = 340, top = 12, base = 132, tA = Math.min(...all.map(p => p.t)) - 1800, tB = Math.max(Math.min(...[now, tA + DAY]), Math.max(...all.map(p => p.t)) + 1800);
+  const t0 = Math.floor(tA / HOUR) * HOUR, t1 = Math.max(t0 + 6 * HOUR, Math.ceil(tB / HOUR) * HOUR);
+  const vLo = Math.max(0, Math.floor((Math.min(...all.map(p => p.v)) - 5) / 10) * 10), vHi = Math.ceil((Math.max(lim, ...all.map(p => p.v)) + 3) / 10) * 10;
+  const X = t => (t - t0) / (t1 - t0) * W, Y = v => base - clamp((v - vLo) / (vHi - vLo), 0, 1) * (base - top), f1 = x => x.toFixed(1);
+  let g = `<rect x="0" y="${f1(Y(lim))}" width="${W}" height="${f1(Y(warn) - Y(lim))}" fill="var(--warn-tint)"/>` +
+    `<line x1="0" x2="${W}" y1="${f1(Y(warn))}" y2="${f1(Y(warn))}" stroke="var(--warn)" stroke-dasharray="4 3"/>` +
+    `<line x1="0" x2="${W}" y1="${f1(Y(lim))}" y2="${f1(Y(lim))}" stroke="var(--alert)" stroke-width="1.4"/>` +
+    `<text x="${W - 2}" y="${f1(Y(lim) - 3)}" text-anchor="end" font-size="9" font-weight="700" fill="var(--alert)">limite ${nf(lim, 0)} V</text>` +
+    `<text x="${W - 2}" y="${f1(Y(warn) + 10)}" text-anchor="end" font-size="9" fill="var(--warn)">avviso ${nf(warn, 0)} V</text>`;
+  for (let v = vLo; v < Math.min(warn, vHi); v += 10) if (v > vLo) g += `<line x1="0" x2="${W}" y1="${f1(Y(v))}" y2="${f1(Y(v))}" stroke="var(--line)"/><text x="2" y="${f1(Y(v) - 3)}" font-size="9" fill="var(--muted)">${v}</text>`;
+  const step = t1 - t0 > 12 * HOUR ? 3 : 2;
+  for (let t = t0; t <= t1; t += HOUR) { const hh = new Date(t * 1000).getHours(); if (hh % step) continue; const x = X(t);
+    g += `<line x1="${f1(x)}" x2="${f1(x)}" y1="${top}" y2="${base}" stroke="var(--line)" stroke-dasharray="2 3"/><text x="${f1(clamp(x, 10, W - 10))}" y="${base + 13}" text-anchor="middle" font-size="9" fill="var(--muted)">${String(hh).padStart(2, "0")}</text>`; }
+  if (now > t0 && now < t1) g += `<line x1="${f1(X(now))}" x2="${f1(X(now))}" y1="${top}" y2="${base}" stroke="var(--muted)"/>`;
+  g += `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>`;
+  // le linee: spezzate dove manca più di un quarto d'ora; i tratti oltre la soglia di avviso ripassati in arancio, oltre il limite in rosso
+  pts.forEach((P, k) => { let seg = []; const out = () => { if (seg.length > 1) g += `<polyline points="${seg.map(p => f1(X(p.t)) + "," + f1(Y(p.v))).join(" ")}" fill="none" stroke="${PVV_COL[k % 3]}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>`; seg = []; };
+    P.forEach((p, i) => { if (i && p.t - P[i - 1].t > 900) out(); seg.push(p); }); out();
+    P.filter(p => p.v >= warn).forEach(p => { g += `<circle cx="${f1(X(p.t))}" cy="${f1(Y(p.v))}" r="2.6" fill="${p.v >= lim ? "var(--alert)" : "var(--warn)"}" stroke="var(--surface)" stroke-width=".8"/>`; }); });
+  if (svg.dataset.h !== g) { svg.dataset.h = g; svg.innerHTML = g; }
+  // la frase: il più alto della giornata, quanto mancava al limite, e per quanto è stato nella fascia
+  const top3 = pts.map((P, k) => ({ k, p: P.reduce((a, p) => !a || p.v > a.v ? p : a, null), n: P.filter(p => p.v >= warn).length })).filter(x => x.p);
+  const hi = top3.reduce((a, x) => !a || x.p.v > a.p.v ? x : a, null), near = top3.filter(x => x.n);
+  $("pvv-read").innerHTML = `Il più alto: <b>${esc(pvName(gs[hi.k]))} ${nf(hi.p.v, 1)} V</b> alle ${hm(hi.p.t - 150)}, ` +
+    (hi.p.v >= lim ? `<b>oltre il limite</b> di ${nf(lim, 0)} V.` : `a ${nf(lim - hi.p.v, 1)} V dal limite di ${nf(lim, 0)} V.`) +
+    (near.length ? ` Vicino alla soglia: ${near.map(x => `${esc(pvName(gs[x.k]))} per ${dur(x.n * 300 / HOUR) || "5 min"}`).join(", ")}.` : " Mai vicino alla soglia di avviso.");
+  $("pvv-leg").innerHTML = gs.map((x, k) => `<span><i class="pvv-l" style="background:${PVV_COL[k % 3]}"></i>${esc(pvName(x))}</span>`).join("") +
+    `<span><i class="pvv-w"></i>Avviso</span><span><i class="pvv-x"></i>Limite (a ${nf(pvEnv(), 0)} °C)</span>`;
 }
 function drawProd(){
   const svg = $("prod"); if (!svg) return;
@@ -5538,6 +5640,7 @@ function appAlerts(bs, k, f){
         push({ id: "tip" + dkey(now), sev: "tip", t: `Pieno verso le ${hm(q15(at))}`, d: (sp && sp.kwh >= 1 ? `Dopo restano circa ${nf(sp.kwh, sp.kwh < 10 ? 1 : 0)} kWh di sole che i pannelli non potranno dare` : "Dopo c'è energia in più") +
           ": buon momento per lavatrice, forno o scaldabagno." + (houseNow() ? "" : " La casa è su Enel: portala sulle batterie per usarli.") }); } }
   }
+  if (S.alTip) { const fd = fullDay(k, f, now, hr); if (fd) push(fd); }
   // pannelli: la prossima alba col modello e la previsione del grafico, le albe anomale e la resa di oggi. La tensione all'alba è un avviso solo
   // per tutti i gruppi (2.90: prima uno per gruppo, due o tre con lo stesso testo)
   const vocHi = [];
@@ -5681,7 +5784,7 @@ function scheduleOnClose(){
     if (sched[seq] && sched[seq] <= now) return;                // già arrivata: non la ripete
     const d = new Date(); d.setHours(a.sev === "tip" ? 9 : a.id.startsWith("fclow") ? 20 : 19, 0, 0, 0);
     const pvfc = a.id.startsWith("pvfc"); // tensione all'alba: alle 19 della sera prima, e comunque almeno 3 ore prima
-    const at = Math.round(Math.max(pvfc ? Math.min(d.getTime() / 1000, a.dawn - 3 * HOUR) : d.getTime() / 1000, now + 600));
+    const at = Math.round(Math.max(pvfc ? Math.min(d.getTime() / 1000, a.dawn - 3 * HOUR) : fin(a.ntfyAt) ? a.ntfyAt : d.getTime() / 1000, now + 600));   // la giornata di pieno ha la sua ora (2.92)
     if (pvfc && at > a.dawn) return;
     if (at < muteUntil) return;                                 // silenziati: questa salta
     sched[seq] = at;
