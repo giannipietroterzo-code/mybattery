@@ -544,6 +544,11 @@ dialog[open]{animation:sheet-up .28s ease-out}
 .flow .fv{font-size:16px;font-weight:700;fill:var(--ink);font-variant-numeric:tabular-nums}
 .flow .fa{font-size:11px;font-weight:600;fill:var(--muted);font-variant-numeric:tabular-nums}
 .flow .fn{font-size:9.5px;font-weight:700;letter-spacing:.09em;fill:var(--muted);text-transform:uppercase}
+/* il prossimo passaggio del solare nei cerchi (2.93): Stacca in arancio, Attacca in verde */
+.flow .fsw rect{fill:color-mix(in srgb,var(--c) 10%,var(--bg));stroke:color-mix(in srgb,var(--c) 60%,var(--line));stroke-width:1.2}
+.flow .fsw.off{--c:var(--warn)}.flow .fsw.on{--c:var(--good)}
+.flow .fsw-k{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;fill:var(--c)}
+.flow .fsw-t{font:700 17px "Roboto Condensed","Arial Narrow",sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
 .flow .fs{fill:var(--lith);font-size:11px;letter-spacing:.04em}
 .flow .fp{font-size:15px;font-weight:700;fill:var(--sun);font-variant-numeric:tabular-nums}
 [data-mecha] .flow .fv{font-family:"Roboto Condensed","Arial Narrow","sans-serif-condensed",sans-serif;font-stretch:condensed;font-size:17px}
@@ -600,6 +605,27 @@ dialog[open]{animation:sheet-up .28s ease-out}
 .n-t{font-weight:700;font-size:1rem;line-height:1.25}.n-t b{color:var(--c);font-family:var(--num);font-variant-numeric:tabular-nums}
 .n-d{margin:6px 0 0;font-size:.84rem;line-height:1.45;color:var(--ink)}.n-d small{color:var(--muted)}
 .sol-bar,.sol-line{display:block;width:100%;height:auto;margin-top:10px}.sol-bar{overflow:visible}
+/* i tre riquadri di carica, soglia e stacco (2.93), coi colori e i tagli Mecha */
+.sol3{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;margin-top:12px}.sol3.two{grid-template-columns:1fr auto 1fr}
+.s3{--c:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:10px 4px 9px;border:1.5px solid color-mix(in srgb,var(--c) 75%,var(--line));background:var(--bg);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.s3.cut{--c:var(--sol-cut)}.s3.ao{--c:var(--sol-ao)}.s3.sun{--c:var(--sun)}.s3.now{--c:var(--lith);background:var(--lith);border-color:var(--lith)}
+.sol3.n2{grid-template-columns:1fr auto 1fr}.sol3.n1{grid-template-columns:1fr}
+.sol3.st .s3 b{font-size:1.75rem}.sol3.st .s3 b.w{font-size:1.35rem;line-height:1.3;text-transform:uppercase;letter-spacing:.04em}
+.sol3.st .s3 i{font-family:inherit;font-size:.78rem}
+.s3 span{font:700 .72rem "Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--c)}
+.s3 b{font:700 2rem/1 "Roboto Condensed","Arial Narrow","sans-serif-condensed",Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.s3 b small{margin-left:2px;font-size:.95rem;font-weight:600;color:var(--muted)}
+.s3 i{min-height:1em;font:500 .76rem var(--mono);font-style:normal;color:var(--muted)}
+.s3 em{margin-top:3px;padding-top:5px;width:calc(100% - 12px);border-top:1px solid color-mix(in srgb,var(--c) 35%,var(--line));text-align:center;font:700 .95rem/1.1 "Roboto Condensed","Arial Narrow",sans-serif;font-style:normal;letter-spacing:.02em;color:var(--c);white-space:nowrap}
+.s3 em small{font-size:.8em;font-weight:600}
+.s3.now em{border-top-color:rgba(0,0,0,.25)}
+.s3.now :is(span,b,b small,i,em){color:#151515}
+.s3-d{display:flex;align-items:center;justify-content:center;padding:0 6px}
+.s3-d svg{width:20px;height:14px;fill:none;stroke:var(--lith);stroke-width:2.4;stroke-linecap:square;opacity:.75}
+.s3-d.up svg{transform:scaleX(-1);stroke:var(--good)}
+.s3-d.fw svg{transform:scaleX(-1)}   /* le tappe vanno avanti nel tempo: verso destra */
+.s3-n{margin:9px 0 0;font-size:.86rem;color:var(--muted)}.s3-n b{color:var(--ink)}
 .sol-fill{transform-origin:left center;animation:solgrow .9s cubic-bezier(.2,.8,.2,1)}@keyframes solgrow{from{transform:scaleX(0)}}
 .sol-run{stroke-dasharray:10 5;animation:solrun 1.8s linear infinite}@keyframes solrun{to{stroke-dashoffset:-15}}
 @media (prefers-reduced-motion:reduce){.sol-fill,.sol-run{animation:none}}
@@ -629,15 +655,17 @@ dialog[open]{animation:sheet-up .28s ease-out}
 .q-cb .cb-sw.on i{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
 .cb-ctl{margin-top:10px}.cb-tag{display:none}
 /* il pulsante a due tocchi: a sinistra lo stato (ON verde, OFF rosso), a destra cosa farà il tocco */
-.cb-btn{--st:var(--muted);--arm:0;position:relative;overflow:hidden;width:100%;display:grid;grid-template-columns:96px 1fr;align-items:stretch;padding:0;
+.cb-btn{--st:var(--muted);--to:var(--muted);--arm:0;position:relative;overflow:hidden;width:100%;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;padding:0;
   border:2px solid color-mix(in srgb,var(--st) 70%,var(--line));border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform .1s}
-.cb-btn.is-on{--st:var(--good)}.cb-btn.is-off{--st:var(--alert)}
+.cb-btn.is-on{--st:var(--good);--to:var(--alert)}.cb-btn.is-off{--st:var(--alert);--to:var(--good)}
 .cb-btn:not(:disabled):active{transform:scale(.985)}.cb-btn:disabled{cursor:default}
 .cb-now{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 6px;background:color-mix(in srgb,var(--st) 16%,var(--bg));border-right:2px solid color-mix(in srgb,var(--st) 55%,var(--line))}
 .cb-now small,.cb-act small{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .cb-now b{font-size:1.9rem;line-height:1;font-weight:800;letter-spacing:.04em;color:var(--st);text-shadow:0 0 14px color-mix(in srgb,var(--st) 45%,transparent)}
-.cb-act{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 16px}
-.cb-act b{font-size:1.12rem;font-weight:700;letter-spacing:.03em}
+/* 2.93 (voluto dall'utente): a destra «tocca per» e lo stato a cui porta, grande come quello di adesso, nel suo colore */
+.cb-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 6px}
+.cb-act b{font-size:1.9rem;line-height:1;font-weight:800;letter-spacing:.04em;color:var(--to)}
+.cb-btn.busy .cb-act b{font-size:1.12rem}
 .cb-btn:disabled .cb-act{opacity:.5}
 .cb-btn.armed{border-color:var(--warn);animation:cbPulse .6s ease-in-out infinite alternate}
 .cb-btn.armed .cb-act{background:repeating-linear-gradient(-45deg,var(--warn) 0 10px,#0d0d0d 10px 20px);background-size:28.28px 28.28px;animation:cbStripe .8s linear infinite}
@@ -666,7 +694,7 @@ dialog[open]{animation:sheet-up .28s ease-out}
 [data-mecha] .ql-sum div{border-radius:0;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
 [data-mecha] .ql-sum b{font-family:"Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.02em}
 [data-mecha] .q-cb .cb-sw b{text-transform:uppercase;letter-spacing:.06em}[data-mecha] .q-cb .cb-sw i{border-radius:0;transform:rotate(45deg)}
-[data-mecha] .cb-btn{border:0;border-radius:0;padding:2px;background:color-mix(in srgb,var(--st) 75%,#000);grid-template-columns:100px 1fr;
+[data-mecha] .cb-btn{border:0;border-radius:0;padding:2px;background:color-mix(in srgb,var(--st) 75%,#000);grid-template-columns:1fr 1fr;
   clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
 [data-mecha] .cb-btn.armed{background:var(--warn);animation:none}
 [data-mecha] .cb-now{border:0;margin-right:2px;background:linear-gradient(180deg,#1b1b1b,#0d0d0d);clip-path:polygon(12px 0,100% 0,100% 100%,0 100%,0 12px)}
@@ -675,7 +703,8 @@ dialog[open]{animation:sheet-up .28s ease-out}
 [data-mecha] .cb-btn.armed .cb-act{background:repeating-linear-gradient(-45deg,var(--warn) 0 10px,#0d0d0d 10px 20px);background-size:28.28px 28.28px}
 [data-mecha] .cb-btn.busy{background:var(--lith)}
 [data-mecha] :is(.cb-act b,.cb-now small,.cb-act small,.cb-ph){font-family:"Roboto Condensed","Arial Narrow",sans-serif}
-[data-mecha] .cb-act b{text-transform:uppercase;letter-spacing:.08em;font-size:1.2rem}
+[data-mecha] .cb-act b{text-transform:uppercase;font:700 2.2rem/1 "Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.06em}
+[data-mecha] .cb-btn.busy .cb-act b{font-size:1.2rem;letter-spacing:.08em}
 [data-mecha] .cb-ph{border-radius:0;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);padding:2px 9px}
 [data-mecha] .cb-arm-t{height:5px;background:repeating-linear-gradient(90deg,#111 0 3px,transparent 3px 10px),var(--warn)}
 [data-mecha] .q-cb .cb-sw b{font-size:1.15rem}
@@ -962,13 +991,23 @@ footer{border-top:0;padding-top:0}
 [data-mecha] :is(.app-ver,.conn,.al-mute,.pv-st,.vl,.fc-p,.toast,.q-chip i){border-radius:0;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);padding-left:12px;padding-right:12px}
 [data-mecha] .q-chip i{padding:0}
 /* sezioni con titolo: più aria sopra e una riga di rivetti che le separa dalla precedente */
-/* angolo smussato con il bordino: il ritaglio taglia via il bordo sulla diagonale, un tratto dello stesso colore (border-color: inherit) lo ridisegna */
-[data-mecha] :is(.tmr,.night,.q-chip,.pvi-row,.q-mod,.pvi-adv li,.ql-sum div,.flow-box){position:relative}
-[data-mecha] :is(.tmr,.night,.q-chip,.pvi-row,.q-mod,.pvi-adv li,.ql-sum div,.flow-box)::after{content:"";position:absolute;top:-1px;left:calc(100% - var(--ch,10px) + 1px);
-  width:calc(var(--ch,10px) * 1.4142);height:0;border-top:2px solid;border-top-color:inherit;transform:rotate(45deg);transform-origin:0 0;pointer-events:none;z-index:2}
-[data-mecha] .flow-box::before{content:"";position:absolute;left:-1px;top:calc(100% - 14px + 1px);width:calc(14px * 1.4142);height:0;border-top:2px solid;border-top-color:inherit;
-  transform:rotate(45deg);transform-origin:0 0;pointer-events:none;z-index:2}
-[data-mecha] .night{--ch:12px}[data-mecha] .q-mod{--ch:7px}[data-mecha] .ql-sum div{--ch:8px}[data-mecha] .flow-box{--ch:14px}
+/* angolo smussato con il bordino: il ritaglio taglia via il bordo sulla diagonale, un tratto dello stesso colore (border-color: inherit) lo ridisegna.
+   2.93 (l'utente: «gli angoli a 45° nei bordi non vengono disegnati»): prima lo avevano solo i tagli in alto a destra; ora i quattro angoli, ognuno
+   col tratto dalla parte di dentro del taglio (quello in basso a sinistra della .flow-box stava dalla parte di fuori, ritagliato via), per tutti i
+   riquadri col bordo e il taglio. --ch = lato del taglio, --cb = spessore del bordo. In alto a destra e in basso a destra ::after, gli altri ::before */
+[data-mecha] :is(.tmr,.night,.q-chip,.pvi-row,.q-mod,.pvi-adv li,.ql-sum div,.flow-box,.brd-top,.mon-cut,.s3,.tdy-t,.wnd-g div,.ps-btn,.ps-ed,.ps-step button){position:relative}
+[data-mecha] :is(.tmr,.night,.q-chip,.pvi-row,.q-mod,.pvi-adv li,.ql-sum div,.flow-box,.brd-top,.mon-cut,dialog)::after{content:"";position:absolute;top:calc(-1 * var(--cb,1px));left:calc(100% - var(--ch,10px) + var(--cb,1px));
+  width:calc(var(--ch,10px) * 1.4142);height:0;border-top:calc(2 * var(--cb,1px)) solid;border-top-color:inherit;transform:rotate(45deg);transform-origin:0 0;pointer-events:none;z-index:2}
+[data-mecha] :is(.s3,.tdy-t,.wnd-g div,.ps-btn,.ps-ed,.ps-step button)::after{content:"";position:absolute;bottom:calc(-1 * var(--cb,1px));left:calc(100% - var(--ch,10px) + var(--cb,1px));
+  width:calc(var(--ch,10px) * 1.4142);height:0;border-bottom:calc(2 * var(--cb,1px)) solid;border-bottom-color:inherit;transform:rotate(-45deg);transform-origin:0 100%;pointer-events:none;z-index:2}
+[data-mecha] :is(.flow-box,.mon-cut)::before{content:"";position:absolute;left:calc(-1 * var(--cb,1px));top:calc(100% - var(--ch,10px) - var(--cb,1px));width:calc(var(--ch,10px) * 1.4142);height:0;
+  border-bottom:calc(2 * var(--cb,1px)) solid;border-bottom-color:inherit;transform:rotate(45deg);transform-origin:0 100%;pointer-events:none;z-index:2}
+[data-mecha] :is(.ps-btn,.ps-ed,.ps-step button,dialog)::before{content:"";position:absolute;left:calc(-1 * var(--cb,1px));top:calc(var(--ch,10px) - var(--cb,1px));width:calc(var(--ch,10px) * 1.4142);height:0;
+  border-top:calc(2 * var(--cb,1px)) solid;border-top-color:inherit;transform:rotate(-45deg);transform-origin:0 0;pointer-events:none;z-index:2}
+/* le due misure non si ereditano dal riquadro che sta attorno (una .s3 dentro una .night prenderebbe i suoi 12 px): ognuno riparte da 10 px e 1 px */
+[data-mecha] :where(.tmr,.night,.q-chip,.pvi-row,.q-mod,.pvi-adv li,.ql-sum div,.flow-box,.brd-top,.mon-cut,.s3,.tdy-t,.wnd-g div,.ps-btn,.ps-ed,.ps-step button,dialog){--ch:10px;--cb:1px}
+[data-mecha] .night{--ch:12px}[data-mecha] .q-mod{--ch:7px}[data-mecha] :is(.ql-sum div,.wnd-g div){--ch:8px}[data-mecha] :is(.flow-box,.mon-cut){--ch:14px}
+[data-mecha] .s3{--cb:1.5px}[data-mecha] .ps-btn{--ch:9px}[data-mecha] .ps-ed{--ch:12px}[data-mecha] .ps-step button{--ch:6px}[data-mecha] dialog{--ch:16px;--cb:2px}
 [data-mecha] .al-mute{border-color:transparent;background:color-mix(in srgb,var(--ink) 8%,var(--surface))}
 [data-mecha] .page>section:has(>h2):not(:first-child){margin-top:30px}
 [data-mecha] .page>section:has(>h2):not(:first-child):not(.panel)::before{content:"";display:block;height:3px;margin:0 0 22px;
@@ -1538,6 +1577,7 @@ html.mon-open,html.mon-open body{overflow:hidden}
 /* pagina Oggi (2.57): una riga in testa e cinque riquadri che portano alle altre pagine */
 .tdy-top{display:grid;gap:2px;width:100%;margin:6px 0 12px;padding:11px 12px;border:1px solid var(--line);border-left:3px solid var(--good);background:var(--bg);color:var(--ink);font:inherit;text-align:left}
 button.tdy-top{cursor:pointer}
+.tdy-g + .tdy-top{margin:12px 0 2px}   /* 2.93: la riga degli avvisi in fondo */
 .tdy-top b{font:700 1.02rem "Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.04em;text-transform:uppercase}
 .tdy-top span{font-size:.8rem;color:var(--muted)}
 .tdy-top.ok b{color:var(--good)}.tdy-top.al{border-left-color:var(--warn)}.tdy-top.al b{color:var(--warn)}.tdy-top.sun{border-left-color:var(--sun)}.tdy-top.sun b{color:var(--sun)}
@@ -1893,7 +1933,7 @@ button.tdy-top{cursor:pointer}
     <h3 class="ao-h">Fin dove scendono le batterie<button type="button" class="ao-lock" id="ao-lock" aria-pressed="true" aria-controls="ao-lk"><svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><svg class="ul" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg><span id="ao-lock-t">Bloccate</span></button></h3>
     <div class="ao-sync" id="ao-sync" role="status" hidden></div>
     <div class="ao-lk locked" id="ao-lk" inert>
-    <div class="chk ao-sw" id="set-aochk"><label><input type="checkbox" name="aoOn" role="switch"><span><b>Stacca il solare in automatico</b><small id="ao-chk-s"></small></span><i class="sw" aria-hidden="true"></i></label></div>
+    <div class="chk ao-sw" id="set-aochk"><label><input type="checkbox" name="aoOn" role="switch"><span><b>Stacca/Attacca il solare in automatico</b><small id="ao-chk-s"></small></span><i class="sw" aria-hidden="true"></i></label></div>
     <div class="ao-st"><span class="ao-n">01</span><span class="set-lbl">Soglia: a riposo, non sotto</span></div>
     <div class="aov" id="set-aov">
       <div class="aov-head"><output class="aov-val" id="aov-val" for="aov-in"></output><span class="aov-eq" id="aov-eq"></span></div>
@@ -2047,7 +2087,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.92"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.93"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -2849,7 +2889,7 @@ function drawCbCtl(){
   $("cb-now").textContent = c.ok ? (on ? "ON" : "OFF") : "—";
   const to = cbSent ? (cbSent.on ? "ON" : "OFF") : "";
   $("cb-act-s").textContent = !can ? (c.ok ? "comando non disponibile" : "lo Shelly non risponde") : busy ? (ph[0] === "wait" ? "invio alla scheda" : "lo Shelly esegue") : cbArmAt ? "conferma" : "tocca per";
-  $("cb-act").textContent = !can ? "—" : busy ? `In corso · ${to}` : cbArmAt ? `${on ? "Spegni" : "Accendi"} · ${on ? "OFF" : "ON"}` : on ? "Spegni" : "Accendi";
+  $("cb-act").textContent = !can ? "—" : busy ? `In corso · ${to}` : on ? "OFF" : "ON";
   b.style.setProperty("--arm", cbArmAt ? Math.max(0, 1 - (Date.now() - cbArmAt) / CB_ARM_MS) : 0);
   b.setAttribute("aria-label", `Interruttore ${c.ok ? (on ? "ON" : "OFF") : "non raggiungibile"}. ${cbArmAt ? "Tocca di nuovo per confermare" : "Tocca due volte per " + (on ? "spegnere" : "accendere")}`);
   const p = $("cb-msg");
@@ -3079,61 +3119,37 @@ let autoOpen = false;
 const SOL_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="4" width="11" height="17.5" rx="2"/><path d="M10 2.2h4M9.5 15.5h5M9.5 11.5h5"/></svg>';
 const AOFF_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M7.05 6.05a8 8 0 1 0 9.9 0"/></svg>';
 // la barra della carica: 0–100 %, zona rossa sotto lo stacco, ambra fino alla soglia della scheda; pieno = adesso, chiaro = quanto si consumerà
-function solBar(soc, mn, lim, cut, minTxt, limTxt = "scheda"){
-  const W = 340, x0 = 8, x1 = W - 8, X = s => x0 + (x1 - x0) * clamp(s, 0, 100) / 100, y = 22, h = 16, b = 6;
-  const shape = (a, c) => `M${(X(a) + (a <= 0 ? b : 0)).toFixed(1)} ${y}H${X(c).toFixed(1)}V${y + h}H${X(a).toFixed(1)}V${y + (a <= 0 ? b : 0)}Z`;
-  const anc = x => x < 44 ? "start" : x > W - 44 ? "end" : "middle";
-  // le due soglie sono spesso vicine (11 % e 21 %): l'etichetta dell'inverter parte dal bordo, quella della scheda le sta accanto
-  const cL = X(cut) < 84, cEnd = cL ? x0 + 70 : X(cut) + 36;
-  const tick = (s, col, t1, t2, lx, la) => { const x = X(s);
-    return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y - 3}" y2="${y + h + 9}" stroke="${col}" stroke-width="2"/>` +
-      `<text x="${lx.toFixed(1)}" y="${y + h + 21}" text-anchor="${la}" font-size="10" font-weight="700" fill="${col}">${t1}</text><text x="${lx.toFixed(1)}" y="${y + h + 32}" text-anchor="${la}" font-size="9" fill="var(--muted)">${t2}</text>`; };
-  const limNear = lim && X(lim) - 34 < cEnd, limX = limNear ? Math.max(X(lim) + 4, cEnd + 6) : lim ? X(lim) : 0;
-  const keep = Math.max(0, fin(mn) ? Math.min(mn, soc) : soc), xs = X(soc), xm = X(keep), showMin = fin(mn) && mn < soc - 2 && !(lim && Math.abs(mn - lim) < 2) && Math.abs(mn - cut) >= 2;
-  return `<svg class="sol-bar" viewBox="0 0 ${W} 72" role="img" aria-label="Carica adesso ${nf(soc, 0)}%${lim ? (limTxt === "scheda" ? ", la scheda stacca al " : ", soglia al ") + nf(lim, 0) + "%" : ""}, l'inverter al ${nf(cut, 0)}%">` +
-    `<defs><pattern id="sol-red" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--sol-cut)" opacity=".2"/><rect width="2.6" height="6" fill="var(--sol-cut)" opacity=".7"/></pattern>` +
-    `<pattern id="sol-used" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="5" height="5" fill="var(--lith)" opacity=".16"/><rect width="1.8" height="5" fill="var(--lith)" opacity=".6"/></pattern></defs>` +
-    `<path d="${shape(0, 100)}" fill="var(--bg)" stroke="var(--line)"/>` +
-    `<path class="sol-fill" d="${shape(0, keep)}" fill="var(--lith)"/>` + (keep < soc ? `<path d="${shape(keep, soc)}" fill="url(#sol-used)"/>` : "") +
-    // sotto la barra, le zone: rosso fino allo stacco dell'inverter, ambra fino alla soglia della scheda
-    `<rect x="${x0}" y="${y + h + 3}" width="${(X(cut) - x0).toFixed(1)}" height="4" fill="url(#sol-red)"/>` + (lim && lim > cut ? `<rect x="${X(cut).toFixed(1)}" y="${y + h + 3}" width="${(X(lim) - X(cut)).toFixed(1)}" height="4" fill="var(--sol-ao)" opacity=".55"/>` : "") +
-    tick(cut, "var(--sol-cut)", "inverter " + nf(cut, 0) + "%", S.inv + " V", cL ? x0 : X(cut), cL ? "start" : "middle") + (lim && lim > cut + 3 ? tick(lim, "var(--sol-ao)", limTxt + " " + nf(lim, 0) + "%", fin(aoVs()) ? nf(aoVs(), 1) + " V" : "automatico", limX, limNear ? "start" : anc(limX)) : "") +
-    `<path d="M${xs.toFixed(1)} ${y - 2}l-4.5 -6h9z" fill="var(--ink)"/><text x="${xs.toFixed(1)}" y="${y - 11}" text-anchor="${anc(xs)}" font-size="10.5" font-weight="800" fill="var(--ink)">adesso ${nf(soc, 0)}%</text>` +
-    (showMin && xs - xm > 84 ? `<path d="M${xm.toFixed(1)} ${y - 2}l-4 -5.5h8z" fill="var(--lith)"/><text x="${xm.toFixed(1)}" y="${y - 11}" text-anchor="${anc(xm)}" font-size="9.5" font-weight="600" fill="var(--lith)">${minTxt} ${nf(mn, 0)}%</text>` : "") + `</svg>`;
+/* carica di adesso, soglia della scheda e stacco dell'inverter come tre riquadri (2.93, proposta H scelta dall'utente fra otto, coi colori Mecha;
+   prima era una barra da 0 a 100 dove i tre segni stavano ammucchiati). In ordine di carica da sinistra, così la posizione dice chi sta sopra
+   chi; fra un riquadro e l'altro una freccia nel verso in cui va la carica; sotto, quanto manca in kWh (e il minimo previsto, se c'è). Senza soglia sono due riquadri */
+function solBar(soc, mn, lim, cut, minTxt, limTxt = "scheda", k = null, tm = null){   // tm = {ao, cut}: l'ora (o lo stato) sotto scheda e inverter; sotto «adesso» l'ora
+  const kwhP = k && k.full > 0 ? bankWh(k) / 100000 : null, vS = aoVs();   // kWh per punto di carica
+  const it = [{ c: "cut", t: "Inverter", s: cut, v: S.inv + " V", h: tm ? tm.cut : "" }];
+  if (lim && lim > cut + .5) it.push({ c: "ao", t: limTxt === "scheda" ? "Scheda" : "Soglia", s: lim, v: fin(vS) ? nf(vS, 1) + " V" : "", h: tm ? tm.ao : "" });
+  it.push({ c: "now", t: "Adesso", s: soc, v: k && fin(k.v) ? nf(k.v, 1) + " V" : "", h: tm && data ? hm(nowOf(data)) : "" });
+  it.sort((a, b) => a.s - b.s || (a.c === "now" ? 1 : -1));
+  const kw = d => kwhP === null ? "" : `<b>${nf(Math.abs(d) * kwhP, Math.abs(d) * kwhP < 10 ? 1 : 0)} kWh</b>`, to = c => it.find(x => x.c === c);
+  const part = (x, name) => { if (!x) return ""; const d = soc - x.s; return Math.abs(d) < .5 ? `sei ${name === "all'inverter" ? "allo stacco dell'inverter" : "alla soglia della scheda"}` : d > 0 ? `${kw(d) || nf(d, 0) + " punti"} ${name}` : `${kw(d) || nf(-d, 0) + " punti"} sotto ${name === "all'inverter" ? "lo stacco dell'inverter" : "la soglia"}`; };
+  const ao = to("ao"), a1 = ao ? part(ao, limTxt === "scheda" ? "alla scheda" : "alla soglia") : "", a2 = part(to("cut"), "all'inverter");
+  const miss = t => /^(<b>|\d)/.test(t) && !/sotto/.test(t);   // «N kWh alla scheda»: ci va davanti «mancano», una volta sola
+  const lead = [a1, a2].filter(Boolean).map((t, n, l) => miss(t) ? (n && miss(l[n - 1]) ? t : (n ? "mancano " : "Mancano ") + t) : n ? t : t[0].toUpperCase() + t.slice(1)).join(", ");
+  const showMin = fin(mn) && mn < soc - 2 && !(lim && Math.abs(mn - lim) < 2) && Math.abs(mn - cut) >= 2;
+  return `<div class="sol3${it.length < 3 ? " two" : ""}" role="img" aria-label="Carica adesso ${nf(soc, 0)}%${lim ? (limTxt === "scheda" ? ", la scheda stacca al " : ", soglia al ") + nf(lim, 0) + "%" : ""}, l'inverter al ${nf(cut, 0)}%">` +
+    // fra un riquadro e l'altro una freccia (voluta dall'utente al posto dei «punti»): verso sinistra se le batterie scendono, verso destra se salgono
+    it.map((x, n) => (n ? `<span class="s3-d${k && k.i > .5 ? " up" : ""}" aria-hidden="true"><svg viewBox="0 0 20 14"><path d="M9 1 3 7l6 6M17 1l-6 6 6 6"/></svg></span>` : "") +
+      `<div class="s3 ${x.c}"><span>${x.t}</span><b>${nf(x.s, 0)}<small>%</small></b><i>${x.v}</i>${tm ? `<em>${x.h || "–"}</em>` : ""}</div>`).join("") + `</div>` +
+    `<p class="s3-n">${lead}.${showMin ? ` Il ${minTxt} previsto è il <b>${nf(mn, 0)}%</b>.` : ""}</p>`;
 }
-// la linea del tempo: adesso → la scheda (ambra) → l'inverter (rosso); il tratto a strisce è il margine che l'automatico lascia; il sole quando riprende a caricare
+/* le tappe (2.93, idea 1 scelta dall'utente fra quattro; prima era una linea del tempo con le scritte piccole): quando la scheda stacca, quando
+   staccherebbe l'inverter e quando torna il sole, come riquadri in fila uguali a quelli della carica sopra, in ordine di tempo, con una freccia
+   fra l'uno e l'altro. Sotto l'ora, quanto manca (oggi) o il giorno. early (una volta su cinque prima) lo dice già la frase sotto */
 function solLine(now, aoAt, cutAt, sunAt, early){
-  const ev = [aoAt, cutAt, sunAt].filter(fin); if (!ev.length) return "";
-  const W = 340, x0 = 10, x1 = W - 12, near0 = Math.min(...ev), far = Math.min(Math.max(...ev), Math.max(near0 + 12 * HOUR, fin(sunAt) ? sunAt : 0, now + 6 * HOUR));   // conta la parte vicina: quello che è oltre sta sul bordo destro
-  const end = far + Math.max(HOUR / 2, (far - now) * .08), X = t => x0 + (x1 - x0) * clamp((t - now) / (end - now), 0, 1), y = 24;
-  const lab = (x, t1, t2, col, anc) => `<text x="${x.toFixed(1)}" y="${y + 21}" text-anchor="${anc}" font-size="10.5" font-weight="700" fill="${col}">${t1}</text>` + (t2 ? `<text x="${x.toFixed(1)}" y="${y + 33}" text-anchor="${anc}" font-size="9" fill="var(--muted)">${t2}</text>` : "");
-  const pts = [], add = (t, k) => fin(t) && pts.push({ t, k, x: X(t) }); add(aoAt, "ao"); add(cutAt, "cut"); add(sunAt, "sun"); pts.sort((a, b) => a.x - b.x);
-  const low = pts.filter(p => p.k !== "sun"), near = low.length === 2 && low[1].x - low[0].x < 96;   // sotto la linea scheda e inverter, sopra il sole: non si accavallano
-  // le scritte stanno dentro il disegno (2.10: «inverter 18:45» vicino al bordo destro usciva tagliato): larghezza stimata ~6,3 px a lettera
-  const wd = p => (p.k === "ao" ? 13 : 14) * 6.3;
-  low.forEach((p, i) => { p.lx = p.x; p.anc = near ? (i ? "start" : "end") : p.x < 44 ? "start" : p.x > W - 44 ? "end" : "middle";
-    if (p.anc === "middle" && p.x + wd(p) / 2 > W - 2) p.anc = "end"; if (p.anc === "middle" && p.x - wd(p) / 2 < 2) p.anc = "start"; });
-  // vicini e all'inizio: la prima scritta parte dal suo punto, la seconda subito dopo la fine della prima (2.13: prima si accavallavano,
-  // «SCHEDA 20:45INVERTER 21:45»); se a destra non c'è posto, la seconda va sotto
-  if (near && low[0].x < 100) { low[0].anc = "start"; low[1].anc = "start"; low[1].lx = Math.max(low[1].x, low[0].x + wd(low[0]) + 8);
-    if (low[1].lx + wd(low[1]) > W - 2) { low[1].lx = low[0].x; low[1].row2 = true; low[1].anc = "start"; } }
-  else if (near && low[1].x + wd(low[1]) > W - 2) {     // vicini e in fondo: tutte e due finiscono a destra, una accanto all'altra (o su due righe)
-    low[1].anc = "end"; low[1].lx = W - 2; low[0].anc = "end"; low[0].lx = W - 2 - wd(low[1]) - 8;
-    if (low[0].lx - wd(low[0]) < 2) { low[0].lx = W - 2; low[1].row2 = true; }
-  }
-  const first = Math.min(...[aoAt, cutAt].filter(fin).map(X).concat([X(end)]));
-  let g = `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="4" stroke-linecap="round"/>` +
-    `<line class="sol-run" x1="${x0}" x2="${first.toFixed(1)}" y1="${y}" y2="${y}" stroke="${fin(aoAt) ? "var(--sol-ao)" : "var(--lith)"}" stroke-width="4" stroke-linecap="round"/>`;
-  if (fin(aoAt) && fin(cutAt) && cutAt > aoAt) g += `<rect x="${X(aoAt).toFixed(1)}" y="${y - 3}" width="${(X(cutAt) - X(aoAt)).toFixed(1)}" height="6" fill="url(#sol-red)"/>`;
-  if (fin(early) && early < Math.min(...[aoAt, cutAt].filter(fin)) - 900) g += `<line x1="${X(early).toFixed(1)}" x2="${X(early).toFixed(1)}" y1="${y - 7}" y2="${y + 7}" stroke="var(--sol-ao)" stroke-width="1.6" stroke-dasharray="2 2"/>`;
-  g += `<circle cx="${x0}" cy="${y}" r="5" fill="var(--lith)"/>` + (fin(sunAt) && X(sunAt) < 78 ? "" : `<text x="${x0 - 2}" y="${y - 13}" font-size="9.5" fill="var(--muted)">adesso</text>`);
-  pts.forEach(p => {
-    if (p.k === "ao") g += `<rect x="${(p.x - 6).toFixed(1)}" y="${y - 6}" width="12" height="12" transform="rotate(45 ${p.x.toFixed(1)} ${y})" fill="var(--surface)" stroke="var(--sol-ao)" stroke-width="2.4"/>` + lab(p.lx, "scheda " + (p.t - now < 900 ? "subito" : hm(q15(p.t))), dayWord(p.t) === "oggi" ? "" : dayWord(p.t), "var(--sol-ao)", p.anc);
-    if (p.k === "cut") g += `<path d="M${p.x.toFixed(1)} ${y - 8}l7 13h-14z" fill="var(--sol-cut)"/>` + (p.row2 ? `<text x="${p.lx.toFixed(1)}" y="${y + 33}" text-anchor="${p.anc}" font-size="10.5" font-weight="700" fill="var(--sol-cut)">inverter ${hm(q15(p.t))}${dayWord(p.t) === "oggi" ? "" : " " + dayWord(p.t)}</text>`
-      : lab(p.lx, "inverter " + hm(q15(p.t)), dayWord(p.t) === "oggi" ? "" : dayWord(p.t), "var(--sol-cut)", p.anc));
-    if (p.k === "sun") g += `<g transform="translate(${p.x.toFixed(1)} ${y})" stroke="var(--sun)" stroke-width="1.8" stroke-linecap="round"><circle r="4.2" fill="var(--sun)"/><path d="M0-8.5v2M0 6.5v2M-8.5 0h2M6.5 0h2M-6 -6l1.4 1.4M4.6 4.6 6 6M-6 6l1.4-1.4M4.6-4.6 6-6"/></g>` + `<text x="${p.x.toFixed(1)}" y="${y - 13}" text-anchor="${p.x > W - 50 ? "end" : "middle"}" font-size="10.5" font-weight="700" fill="var(--sun)">sole ${hm(q15(p.t))}</text>`;
-  });
-  return `<svg class="sol-line" viewBox="0 0 ${W} 60" role="img" aria-label="Linea del tempo delle batterie su solare">${g}</svg>`;
+  const it = [[aoAt, "ao", "Scheda"], [cutAt, "cut", "Inverter"], [sunAt, "sun", "Sole"]].filter(x => fin(x[0])).map(([t, c, n]) => ({ t, c, n })).sort((a, b) => a.t - b.t);
+  if (!it.length) return "";
+  const when = x => x.c !== "sun" && x.t - now < 900 ? "subito" : hm(q15(x.t)), sub = x => x.c !== "sun" && x.t - now < 900 ? "adesso" : dayWord(x.t) === "oggi" ? "tra " + dur(Math.max(0, x.t - now) / HOUR) : dayWord(x.t);
+  return `<div class="sol3 st n${it.length}" role="img" aria-label="${it.map(x => `${x.n} ${when(x)}${dayWord(x.t) === "oggi" ? "" : " " + dayWord(x.t)}`).join(", ")}">` +
+    it.map((x, n) => (n ? `<span class="s3-d fw" aria-hidden="true"><svg viewBox="0 0 20 14"><path d="M9 1 3 7l6 6M17 1l-6 6 6 6"/></svg></span>` : "") +
+      `<div class="s3 ${x.c}"><span>${x.n}</span><b${/\d/.test(when(x)) ? "" : ' class="w"'}>${when(x)}</b><i>${sub(x)}</i></div>`).join("") + `</div>`;
 }
 /* gli orari delle batterie su solare, uno per tutti (la sezione, la card in alto, gli avvisi della notte). Con le abitudini: l'inverter e la
    scheda dalle simulazioni dell'autonomia, il sole e il minimo dalla curva. Senza: la notte semplice (nightRun: fino al sole) o, di giorno prima
@@ -3170,11 +3186,35 @@ function solarPlan(k, f){
   const weak = wk && wk.gap ? wk : null;   // c'è una batteria che resta indietro: è lei che decide
   return { a, ev, hab, now, on, cut, ao, cb, lim, limE, weak, limWho: weak ? ` sulla più debole, ${weak.name}` : "", cbOff, cbOk, aoCan, aoLive, cutAt, aoAt, aoHab, aoRate, sunAt, mn, mnAt, first, byAo };
 }
+/* quando la scheda riattacca il solare (la stessa ricerca della sezione «Solare staccato dalla scheda»): il primo momento della previsione in cui
+   la media arriva dove serve perché anche la più debole sia alla riaccensione, salendo e col sole. null se non ci arriva nelle 48 ore */
+function aoBackAt(f, up, weak){
+  const tgtM = up >= 100 ? 99 : up + (weak ? weak.gap : 0);   // per la media vuol dire più su
+  if (f && f.mid) for (let i = 1; i < f.mid.length; i++) if (f.mid[i] >= tgtM && f.mid[i] > f.mid[i - 1] && f.pv[i - 1] > 100) return f.t[i];
+  return null;
+}
+/* il prossimo passaggio del solare, per la Dashboard (2.93, voluto dall'utente): «Stacca» con l'ora se la casa è sulle batterie e la scheda
+   staccherà alla sua soglia prima dell'inverter, «Attacca» con l'ora se l'ha staccato lei e lo riattaccherà col sole. Lo calcola drawSolar */
+let swNext = null;
+function drawFlowSw(){
+  const g = $("fsw-g"); if (!g) return;
+  const x = swNext, now = nowOf(data); g.style.display = x ? "" : "none"; if (!x) return;
+  g.classList.toggle("on", x.on); g.classList.toggle("off", !x.on);
+  const set = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
+  set("fsw-k", x.on ? "Attacca" : "Stacca");
+  set("fsw-d", fin(x.t) ? (x.t <= now + 60 ? "a momenti" : dayWord(x.t)) : x.c || "");
+  set("fsw-t", fin(x.t) ? (x.t <= now + 60 ? "adesso" : hm(q15(x.t))) : x.c2 || "—");
+}
 function drawSolar(k, f){
   const box = $("solar"); if (!box) return;
   const P = solarPlan(k, f), na = P && nightAdvice(k, f);
+  swNext = null;
   if (!P) { box.hidden = true; return; }
   const { a, ev, hab, now, on, cut, ao, lim, limE, weak, cbOff, cbOk, aoCan, aoLive, cutAt, aoAt, aoHab, aoRate, sunAt, mn, mnAt, first } = P;
+  // il prossimo passaggio, per i cerchi della Dashboard
+  if (lim && ao && ao.st === 3) { const u = upOf(aoUpBoard(ao), lim), t = u > 0 ? aoBackAt(f, u, weak) : null;
+    swNext = { on: true, t, c: u <= 0 ? "a mano" : u >= 100 ? "al 100%" : `al ${nf(u, 0)}%`, c2: u <= 0 ? "dal tasto" : "col sole" }; }
+  else if (on && cbOk && aoLive && P.byAo && fin(aoAt)) swNext = { on: false, t: Math.max(aoAt, now) };
   const ora = t => t <= now + 60 ? "adesso" : `${dayWord(t) === "oggi" ? "" : dayWord(t) + " "}alle ${hm(q15(t))}`;   // 2.89: un orario già passato è «adesso»
   const show = (cls, ico, t, body, more = "") => { const h = `<div class="n-h"><span class="n-ico">${ico}</span><span class="n-t">${t}</span></div>${body}${more}`; box.hidden = false; box.className = "night sol " + cls; if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; } };
   // 2.81: con le simulazioni divise in due gruppi si dicono tutti e due (al posto di «una volta su cinque»)
@@ -3190,9 +3230,7 @@ function drawSolar(k, f){
     // la riaccensione aspetta sempre la più debole secondo il suo BMS (firmware 0.56), anche con la soglia in volt: qui si nomina sempre (2.85;
     // prima con la soglia in volt diceva «le batterie», mentre l'avviso della scheda diceva «anche la più debole»)
     const up = upOf(aoUpBoard(ao), lim);
-    if (up > 0) { const full = up >= 100, tgt = up, wb = aoWeak(); let at = null;
-      const tgtM = full ? 99 : tgt + (weak ? weak.gap : 0);   // per la media vuol dire più su
-      if (f && f.mid) for (let i = 1; i < f.mid.length; i++) if (f.mid[i] >= tgtM && f.mid[i] > f.mid[i - 1] && f.pv[i - 1] > 100) { at = f.t[i]; break; }
+    if (up > 0) { const full = up >= 100, tgt = up, wb = aoWeak(), at = aoBackAt(f, up, weak);
       bt = at ? hm(q15(at)) : f && f.mid ? "oltre 48 h" : full ? "al pieno" : "al " + nf(tgt, 0) + "%";   // senza previsione: la condizione, non un orario inventato
       back = (full ? `La riaccende col sole quando le batterie sono <b>tutte al 100%</b> da un'ora${wb ? ` (la più indietro è la <b>${esc(wb.name)}</b>, ${alP(wb.soc)})` : ""}` : wb ? `La riaccende col sole quando anche la più debole (<b>${esc(wb.name)}</b>, adesso ${alP(wb.soc)}) arriva al <b>${nf(tgt, 0)}%</b>` : `La riaccende col sole quando le batterie arrivano al <b>${nf(tgt, 0)}%</b>`) + (at ? `: col sole previsto <b>${ora(at)}</b>.` : f && f.mid ? ", ma col sole previsto non ci arrivano nelle prossime 48 ore." : "."); }
     // e se la rimettessi sulle batterie adesso? Gli stessi orari della sezione quando la casa è sulle batterie (autonomia: consumi soliti, sole
@@ -3205,12 +3243,12 @@ function drawSolar(k, f){
           ...(fin(cutAt) ? [`l'inverter da solo staccherebbe ${tra(cutAt)}`] : fin(sunAt) ? [`arriverebbero al sole (${ora(sunAt)}) senza staccare`] : [])]);
     // lo schema prima della frase (2.12, richiesta dell'utente): la stessa linea del tempo di quando la casa è sulle batterie
     const ifLine = ifOn ? `<div class="sol-if"><span class="sol-if-h">Se la rimetti sulle batterie adesso</span>${solLine(now, fin(aoAt) ? Math.max(aoAt, now + 300) : null, cutAt, sunAt, null)}</div>` : "";
-    return show("warn", AOFF_ICO, `Solare staccato dalla scheda ${fin(ao.at) ? `${dayWord(ao.at) === "oggi" ? "" : dayWord(ao.at) + " "}alle ${hm(ao.at)}` : ""}`, solBar(k.soc, null, limE, cut) + p(`L'ha spento perché ${why}: l'ATS ha portato la casa su Enel. ${back}` + (cbOk ? "" : " <small>Adesso lo Shelly non risponde: l'inverter è fermo (STOP o spento). Quando lo riaccendi l'uscita resta spenta finché la scheda non la riaccende.</small>")) + (ifOn ? ifLine + p(ifOn + (hab ? " <small>Coi consumi soliti e il sole previsto.</small>" : "")) : "") +
+    return show("warn", AOFF_ICO, `Solare staccato dalla scheda ${fin(ao.at) ? `${dayWord(ao.at) === "oggi" ? "" : dayWord(ao.at) + " "}alle ${hm(ao.at)}` : ""}`, solBar(k.soc, null, limE, cut, "", "scheda", k, { ao: fin(ao.at) ? hm(ao.at) : "staccato", cut: "" }) + p(`L'ha spento perché ${why}: l'ATS ha portato la casa su Enel. ${back}` + (cbOk ? "" : " <small>Adesso lo Shelly non risponde: l'inverter è fermo (STOP o spento). Quando lo riaccendi l'uscita resta spenta finché la scheda non la riaccende.</small>")) + (ifOn ? ifLine + p(ifOn + (hab ? " <small>Coi consumi soliti e il sole previsto.</small>" : "")) : "") +
       tiles([["Staccato", fin(ao.at) ? hm(ao.at) : "–"], ["Carica allora", fin(ao.sc) ? nf(ao.sc, 0) + "%" : "–"], ["Riaccende", bt]]));
   }
   const aoNote = !lim ? "" : ao && ao.st === 4 ? " <small>Automatico in pausa: l'hai riacceso tu con le batterie basse, la scheda aspetta fino a 3 ore.</small>"
     : !cbOk ? (on ? " <small>Lo Shelly non risponde: la scheda non può staccare, decide l'inverter.</small>" : " <small>Lo Shelly non risponde: l'inverter è fermo (STOP o spento). Quando riparte, la scheda riprende a controllarlo.</small>") : "";
-  if (aoLive && ao.st === 2) return show("bad", AOFF_ICO, "La scheda sta per staccare il solare", solBar(k.soc, null, limE, cut) + p("Una soglia è superata: se resta così per un minuto (20 secondi per una cella) spegne l'uscita e l'ATS porta la casa su Enel."));
+  if (aoLive && ao.st === 2) return show("bad", AOFF_ICO, "La scheda sta per staccare il solare", solBar(k.soc, null, limE, cut, "", "scheda", k, { ao: "a momenti", cut: "" }) + p("Una soglia è superata: se resta così per un minuto (20 secondi per una cella) spegne l'uscita e l'ATS porta la casa su Enel."));
   if (a.unknown && !ev) return show("wait", SOL_ICO, "Batterie su solare: serve il consumo della casa", p("La scheda lo misura la prima volta che la casa passa sulle batterie, o dopo una notte con la casa sulle batterie."));
   const h = fin(first) ? (first - now) / HOUR : null;
   // titolo: la prima cosa che succede
@@ -3255,13 +3293,10 @@ function drawSolar(k, f){
         ? `Puoi rimettere la casa sulle batterie: prima che il sole ricarichi arrivi verso ${ilP(Math.max(mn ?? ev.min, 0))}, sopra la soglia (${guardTxt()}).`
         : fin(first) ? `Meglio lasciarla su Enel: sulle batterie ${first === aoAt ? "la scheda la riporterebbe su Enel" : "l'inverter staccherebbe"} ${ora(first)}${first - now > DAY ? ", e i pannelli non bastano a recuperare" : ""}.`
         : `Meglio lasciarla su Enel: sulle batterie scenderesti verso ${ilP(Math.max(mn ?? ev.min, 0))}, sotto la soglia (${guardTxt()}).`}</div>` : "";
-  const T = [];
-  if (lim) T.push(["Scheda stacca", fin(aoAt) ? hm(q15(aoAt)) + dayTag(aoAt) : aoLive ? "no" : "ferma", fin(aoAt) ? "w" : ""]);
-  T.push(["Inverter", fin(cutAt) ? hm(q15(cutAt)) + dayTag(cutAt) : "non stacca", fin(cutAt) ? "a" : ""]);
-  T.push(fin(sunAt) ? ["Sole ricarica", hm(q15(sunAt)) + dayTag(sunAt), "s"] : ["Minimo", fin(mn) ? nf(mn, 0) + "%" : "–"]);
-  // senza automatico il terzo riquadro è la soglia degli avvisi: a che ora le batterie ci arrivano (prima, senza sole in vista, «Minimo» usciva due volte)
-  if (T.length < 3) T.splice(lim ? T.length : 0, 0, ev && fin(ev.marAt) && ev.marAt > now ? ["Sotto la soglia", hm(q15(ev.marAt)) + (dayWord(ev.marAt) === "oggi" ? "" : `<small> ${dayWord(ev.marAt).slice(0, 3)}</small>`), "w"]
-    : T.some(x => x[0] === "Minimo") ? ["Carica adesso", nf(k.soc, 0) + "%"] : ["Minimo", fin(mn) ? nf(mn, 0) + "%" : "–"]);
+  // gli orari stanno nei riquadri (2.93): quelli di scheda e inverter sotto la loro carica, e di nuovo in ordine di tempo, col sole, nelle tappe;
+  // i tre riquadrini «Scheda stacca / Inverter / Sole ricarica» di prima dicevano le stesse cose una terza volta e sono stati tolti. Senza
+  // automatico il riquadro «Soglia» porta l'ora in cui le batterie scendono sotto la soglia degli avvisi
+  const aoTm = limE ? (fin(aoAt) ? (aoAt - now < 900 ? "subito" : hm(q15(aoAt)) + dayTag(aoAt)) : aoLive ? "non stacca" : "ferma") : ev && fin(ev.marAt) && ev.marAt > now ? hm(q15(ev.marAt)) + dayTag(ev.marAt) : "";
   const kwh = v => nf(v, v < 10 ? 1 : 0), day = hab ? ` Nelle prossime 24 ore la casa chiederebbe circa <b>${kwh(a.lKwh)} kWh</b> e i pannelli ne darebbero <b>${kwh(a.pKwh)}</b>.` : "";
   const src = hab ? ` <small>${autoSrc()}</small>` : ev && ev.simple ? " <small>Stima semplice col consumo delle notti passate: le abitudini arrivano con qualche ora vista con la casa sulle batterie.</small>" : a && fin(a.dark) ? " <small>Al buio, al consumo della casa: sole e abitudini non sono ancora contati.</small>" : "";
   let marks = "";
@@ -3278,7 +3313,8 @@ function drawSolar(k, f){
   const more = hab ? `<button class="link-btn au-more" id="au-more" type="button" aria-expanded="${autoOpen}">${autoOpen ? "▴ Nascondi la curva" : "▾ Vedi la curva ora per ora"}</button>` +
     (autoOpen ? `<svg class="fc au-svg" viewBox="0 0 340 152" role="img" aria-label="Carica prevista con la casa sulle batterie nei prossimi ${AUTO_H / 24} giorni">${socSvg(a, marks)}</svg>` +
       `<p class="au-leg">Linea: il caso normale. Fascia: 8 casi su 10. Barre: sopra il sole previsto, sotto i consumi soliti della casa.</p>` : "") : "";
-  show(cls, ico, title, solBar(k.soc, mn, limE ?? (guardSoc() > cut + 1.5 ? guardSoc() : null), cut, fin(sunAt) ? "minimo" : "più basso", limE ? "scheda" : "soglia") + solLine(now, aoAt, cutAt, sunAt, aoAt ? a.aoff && a.aoff.early : hab ? a.early : null) + tiles(T) +
+  show(cls, ico, title, solBar(k.soc, mn, limE ?? (guardSoc() > cut + 1.5 ? guardSoc() : null), cut, fin(sunAt) ? "minimo" : "più basso", limE ? "scheda" : "soglia", k, { ao: aoTm, cut: fin(cutAt) ? hm(q15(cutAt)) + dayTag(cutAt) : "non stacca" }) +
+    solLine(now, aoAt, cutAt, sunAt, aoAt ? a.aoff && a.aoff.early : hab ? a.early : null) +
     p(d + rkTxt + aoNote + enelNote) + tip + (day || src ? p(day.trim() + src) : ""), more);
 }
 document.addEventListener("click", e => { if (e.target.closest("#au-more")) { autoOpen = !autoOpen; if (data) render(mode); } });
@@ -3544,12 +3580,13 @@ function drawFlow(k){
        dietro i cerchi; quanto entra o esce dalle batterie lo dice la scritta sotto il loro cerchio */
     const line = (id, d, color) => `<path class="tr" id="tr-${id}" d="${d}"/><path class="fl" id="ff-${id}" d="${d}" style="stroke:${color}"/>`;
     svg.innerHTML =
-      line("pv", "M52 50 170 122", "var(--sun)") + line("home", "M170 122 288 175", "var(--out)") + line("grid", "M288 50 288 175", "var(--ink)") + line("wnd", "M52 175 170 122", "var(--wn-w)") +
+      line("pv", "M52 50 170 122", "var(--sun)") + line("home", "M170 122 288 175", "var(--out)") + line("grid", "M288 50 288 80 M288 117 288 175", "var(--ink)") + line("wnd", "M52 175 170 122", "var(--wn-w)") +
       node("pv", 52, 50, "var(--sun)", SUN) + node("home", 288, 175, "var(--out)", HOME) +
-      // Enel (2.30, idea condivisa con l'utente): sopra la casa, acceso quando la casa è su Enel (l'ATS); scritte a sinistra del cerchio. Quanto
+      // Enel (2.30, idea condivisa con l'utente): sopra la casa, acceso quando la casa è su Enel (l'ATS); scritte sotto il cerchio come gli altri (2.93,
+      // voluto dall'utente), con la linea verso la casa interrotta lì. Quanto
       // consuma la casa da Enel non si misura: la linea scorre e basta
       `<g id="fg-g">${node("grid", 288, 50, "var(--ink)", '<path d="M9 2.5v4.5M15 2.5v4.5"/><path d="M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 16v5.5"/>')}` +
-      `<text class="fn" x="252" y="45" text-anchor="end">Enel</text><text class="fa" id="ft-grid" x="252" y="61" text-anchor="end"></text></g>` + node("bat", 170, 122, "var(--lith)", BAT) +
+      `<text class="fn" x="288" y="96" text-anchor="middle">Enel</text><text class="fa" id="ft-grid" x="288" y="110" text-anchor="middle"></text></g>` + node("bat", 170, 122, "var(--lith)", BAT) +
       `<text class="fn" x="52" y="96" text-anchor="middle">Pannelli</text><text class="fv" id="ft-pv" x="52" y="114" text-anchor="middle"></text><text class="fa" id="fa-pv" x="52" y="128" text-anchor="middle"></text>` +
       `<text class="fn" x="288" y="221" text-anchor="middle">Casa</text><text class="fv" id="ft-home" x="288" y="239" text-anchor="middle"></text><text class="fa" id="fa-home" x="288" y="253" text-anchor="middle"></text>` +
       `<text class="fn" id="fn2-bat" x="170" y="168" text-anchor="middle">Batterie<tspan class="fs" id="fs-bat" dx="5"></tspan></text><text class="fv" id="ft-bat" x="170" y="186" text-anchor="middle"></text><text class="fa" id="fa-bat" x="170" y="200" text-anchor="middle"></text>` +   /* sotto il cerchio, come pannelli e casa */
@@ -3557,7 +3594,10 @@ function drawFlow(k){
       // rotazione è il mozzo
       `<g id="fw-g" role="link" aria-label="Pala eolica: apri la pagina Vento">` +
       node("wnd", 52, 175, "var(--wn-w)", '<path d="M12 11v11M9 22h6"/>') +   // le pale stanno sopra, in #fw-rot (2.38): girano sul compositore
-      `<text class="fn" x="52" y="221" text-anchor="middle">Pala</text><text class="fv" id="ft-wnd" x="52" y="239" text-anchor="middle"></text><text class="fa" id="fa-wnd" x="52" y="253" text-anchor="middle"></text></g>`;   /* tre righe sotto ogni cerchio (2.34, richiesta dell'utente) */
+      `<text class="fn" x="52" y="221" text-anchor="middle">Pala</text><text class="fv" id="ft-wnd" x="52" y="239" text-anchor="middle"></text><text class="fa" id="fa-wnd" x="52" y="253" text-anchor="middle"></text></g>` +
+      // il prossimo passaggio del solare (2.93): in alto fra Pannelli ed Enel, dove non passano linee
+      `<g id="fsw-g" class="fsw" style="display:none"><rect x="128" y="22" width="84" height="56" rx="7"/><text class="fsw-k" id="fsw-k" x="170" y="38" text-anchor="middle"></text>` +
+      `<text class="fa" id="fsw-d" x="170" y="53" text-anchor="middle"></text><text class="fsw-t" id="fsw-t" x="170" y="70" text-anchor="middle"></text></g>`;   /* tre righe sotto ogni cerchio (2.34, richiesta dell'utente) */
     $("fw-g").addEventListener("click", () => goPage(5));
   }
   const v = fin(k.v) && k.v > 40 ? k.v : NOMV, { prod, bat, on: onBank, dc, ac, meas, w: home } = houseLive(k);   // la casa: la stessa cifra del chip e della pagina Pannelli
@@ -3570,6 +3610,8 @@ function drawFlow(k){
   set("ft-pv", prod === null ? "–" : power(prod)); set("fa-pv", prod === null ? (Array.isArray(data.pv) ? "non rispondono" : "regolatori non letti") : amp(prod));
   set("ft-home", !onBank ? "su Enel" : home === null ? "–" : power(home));
   set("ft-grid", onBank ? "di riserva" : SW.mask & 1 && invCutNow() ? "l'inverter ha staccato" : ""); $("fg-g").classList.toggle("dim", onBank);
+  // la linea verso la casa si interrompe solo dove ci sono scritte (2.93): sotto «Enel», e sotto la seconda riga se c'è
+  { const d = `M288 50 288 80 M288 ${$("ft-grid").textContent ? 117 : 102} 288 175`; ["tr-grid", "ff-grid"].forEach(id => { const e = $(id); if (e.getAttribute("d") !== d) e.setAttribute("d", d); }); }
   flow("ff-grid", onBank ? null : 400, false);
   // si vede solo la linea della strada che fa la casa adesso (richieste dell'utente): su Enel niente batterie → casa, sulle batterie niente Enel → casa
   $("tr-home").style.display = onBank ? "" : "none"; $("tr-grid").style.display = onBank ? "none" : ""; set("fa-home", !onBank ? "" : home === null ? "senza i regolatori" : meas ? "misurata" : ac !== null && dc !== null ? "dalle batterie " + power(dc) : "dalle batterie");
@@ -4284,6 +4326,7 @@ function render(m){
   drawSw();
   drawFlow(k);
   drawSolar(k, f);
+  try { drawFlowSw(); } catch (e) { console.error(e); }
   drawMon(k, f);
   try { drawWind(); } catch (e) { console.error(e); }
   try { drawInv(k); } catch (e) { console.error(e); }
@@ -7491,13 +7534,14 @@ function drawToday(k, f){
   const top = nAl ? `<button type="button" class="tdy-top al" data-go="0"><b>${nAl} ${nAl === 1 ? "avviso aperto" : "avvisi aperti"}</b><span>guardali nella Dashboard</span></button>`
     : sp && sp.kwh >= 1 ? `<button type="button" class="tdy-top sun" data-go="2"><b>Sole in più: circa ${nf(sp.kwh, sp.kwh < 10 ? 1 : 0)} kWh</b><span>${sp.at > now ? "dalle " + hm(q15(sp.at)) : "da adesso"} a stasera, a batterie piene${L.on ? "" : ": con la casa su Enel va perso"}</span></button>`
     : `<div class="tdy-top ok"><b>Tutto regolare</b><span>nessun avviso aperto</span></div>`;
-  const h = top + `<div class="tdy-g">` +
+  // 2.93, ordine voluto dall'utente: casa, carica, autonomia, poi il resto; la riga degli avvisi per ultima
+  const h = `<div class="tdy-g">` +
+    tile("home" + (L.on ? " on" : ""), 6, "home", "Casa", hV, hSub) +
     tile("bat", 1, "bat", "Carica", k.on && fin(k.soc) ? `${nf(k.soc, 0)}<small>%</small>` : "–", cSub, cBar) +
+    tile("time" + aCls, 3, "time", "Autonomia", aV, aSub) +
     tile("sun", 2, "sun", "Sole di oggi", D && D.seen ? kwh(D.made) : pvNow !== null ? big(pvNow) : "–", D && D.seen ? sSub : pvNow !== null ? "adesso · i kWh di oggi arrivano col registro" : sSub) +
     tile("wind", 5, "wind", "Pala di oggi", wV, wSub) +
-    tile("home" + (L.on ? " on" : ""), 6, "home", "Casa", hV, hSub) +
-    tile("time" + aCls, 3, "time", "Autonomia", aV, aSub) +
-    tile("tom" + dCls, 3, "next", "Domani", dV, dSub) + `</div>`;
+    tile("tom" + dCls, 3, "next", "Domani", dV, dSub) + `</div>` + top;
   if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
 }
 $("tdy").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) goPage(+b.dataset.go); });
