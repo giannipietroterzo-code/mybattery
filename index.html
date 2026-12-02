@@ -2038,7 +2038,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.90"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.91"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -5549,7 +5549,7 @@ function appAlerts(bs, k, f){
   });
   if (vocHi.length) {
     const top = vocHi.reduce((a, b) => b.nx.top - b.lim > a.nx.top - a.lim ? b : a), nx = top.nx, day = dayWord(nx.t), over = vocHi.filter(x => x.nx.hi >= x.lim);
-    push({ id: "pvfc-" + dkey(nx.t), sev: "fc", who: vocHi.length > 1 ? "Pannelli" : pvName(top.g), dawn: nx.t, t: `${day[0].toUpperCase() + day.slice(1)} all'alba fino a ~${nf(nx.top, 0)} V`,
+    push({ id: "pvfc-" + dkey(nx.t), grp: vocHi.map(x => x.g.addr), sev: "fc", who: vocHi.length > 1 ? "Pannelli" : pvName(top.g), dawn: nx.t, t: `${day[0].toUpperCase() + day.slice(1)} all'alba fino a ~${nf(nx.top, 0)} V`,
       d: (vocHi.length > 1 ? vocHi.map(x => `${pvName(x.g)} ~${nf(x.nx.top, 0)} V`).join(", ") + ` (limite ~${nf(top.lim, 0)} V). ` : `Limite ~${nf(top.lim, 0)} V. `) +
         `Previsti ${nf(nx.air, 0).replace("-", "−")} °C verso le ${hm(nx.t)}. ` +
         (over.length ? `${dkey(nx.t) === dkey(now) ? "Prima dell'alba" : "Stasera"} apri il sezionatore di ${over.map(x => pvName(x.g)).join(" e ")} e richiudilo a sole alto.` : "Tienilo d'occhio se scende ancora la temperatura.") });
@@ -5676,7 +5676,7 @@ function scheduleOnClose(){
   const now = Date.now() / 1000, sched = readSched();
   Object.keys(sched).forEach(q => { if (sched[q] < now - 2 * DAY) delete sched[q]; });
   appAlerts(data.batteries || [], bank(data.batteries || []), fc).filter(a => a.sev === "fc" || a.sev === "tip").forEach(a => {
-    const pa = /^pvfc(\d+)-/.exec(a.id); if (pa && (S.pv[pa[1]] || {}).va) return;   // con la Voc calibrata la notifica della sera la manda la scheda
+    if (a.id.startsWith("pvfc") && (a.grp || []).every(g => (S.pv[g] || {}).va)) return;   // con la Voc calibrata (tutti i gruppi dell'avviso) la notifica della sera la manda la scheda
     const seq = "mb-" + a.id;
     if (sched[seq] && sched[seq] <= now) return;                // già arrivata: non la ripete
     const d = new Date(); d.setHours(a.sev === "tip" ? 9 : a.id.startsWith("fclow") ? 20 : 19, 0, 0, 0);
