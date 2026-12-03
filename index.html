@@ -93,8 +93,9 @@ body{height:100%;overflow:hidden}
 .voc-leg .vn{color:var(--muted)}
 .voc-leg b{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:650}
 .voc-leg small{color:var(--muted);font-size:.74rem;font-variant-numeric:tabular-nums}
-.voc-leg .vl.hot{background:var(--warn-tint)} .voc-leg .vl.hot b{color:var(--warn)}
-.voc-leg .vl.danger{background:var(--alert-tint)} .voc-leg .vl.danger b{color:var(--alert)}
+.voc-leg .vl.hot b,.voc-leg .vl.hot .vlim{color:var(--warn)}
+.voc-leg .vl.danger b,.voc-leg .vl.danger .vlim{color:var(--alert)}
+.voc-leg .vlim{font-style:normal;font-size:.68rem;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
 .voc-foot{margin-top:8px !important}
 .lost{margin:0 2px;padding:14px 14px 10px;border-radius:16px;background:var(--surface)}
 .lost-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px}
@@ -2088,7 +2089,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.94"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.95"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -2468,13 +2469,17 @@ function drawVoc(pv){
       g += `<polyline class="fcl" style="stroke:${col}" points="${P(fp)}"/>`;
     }
     if (hp.length > 1) g += `<polyline class="ln" style="stroke:${col}" points="${P(hp)}"/>`;
-    s.pfp.forEach(q => { const px = x(dayIdx(q.t, first)).toFixed(1), py = y(q.p).toFixed(1);   // col meteo previsto la sera prima: cerchio vuoto, e un filo fino alla misura
-      g += `<line class="pfl" style="stroke:${col}" x1="${px}" x2="${px}" y1="${py}" y2="${y(q.v).toFixed(1)}"/><circle class="pfp" style="stroke:${col}" cx="${px}" cy="${py}" r="2.7"/>`; });
-    s.hist.forEach((h, j) => { const [px, py] = hp[j], on = sel !== null && dayIdx(h.t, m0) === sel;
-      g += (h.x ? `<circle class="bad" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6"/>` : "") +
-        `<circle class="pt" style="fill:${col}${h.dim ? ";opacity:.35" : ""}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${on ? 4.6 : 3}"/>`; });
+    // col meteo previsto la sera prima: cerchio vuoto e un filo fino alla misura; se cade sulla misura non si disegna (2.95: la copriva e la misura sembrava una previsione)
+    s.pfp.forEach(q => { const px = x(dayIdx(q.t, first)).toFixed(1), py = y(q.p), my = y(q.v); if (Math.abs(py - my) < 6) return;
+      g += `<line class="pfl" style="stroke:${col}" x1="${px}" x2="${px}" y1="${py.toFixed(1)}" y2="${my.toFixed(1)}"/><circle class="pfp" style="stroke:${col}" cx="${px}" cy="${py.toFixed(1)}" r="2.7"/>`; });
     fp.forEach((p, j) => { const on = sel !== null && dayIdx(s.fc[j].t, m0) === sel;
       g += `<circle class="fpt" style="stroke:${col}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${on ? 4.6 : 3.2}"/>`; });
+  });
+  // le misure per ultime, sopra le linee e le previsioni di tutti i gruppi
+  ser.forEach(s => { const col = vocCol(s.i);
+    s.hist.forEach(h => { const px = x(dayIdx(h.t, first)).toFixed(1), py = y(h.v).toFixed(1), on = sel !== null && dayIdx(h.t, m0) === sel;
+      g += (h.x ? `<circle class="bad" cx="${px}" cy="${py}" r="6"/>` : "") +
+        `<circle class="pt" style="fill:${col}${h.dim ? ";opacity:.35" : ""}" cx="${px}" cy="${py}" r="${on ? 4.8 : 3.4}"/>`; });
   });
   // lettura: il giorno toccato, se no l'ultima alba letta (o la prossima prevista)
   const lastH = Math.max(-99, ...ser.flatMap(s => s.hist.map(h => dayIdx(h.t, m0))));
@@ -2486,7 +2491,8 @@ function drawVoc(pv){
     if (!h && f && tt === null) { tt = f.t; air = f.air; lux = f.g; }
     const hot = v >= pvDangerAt(s.vmax) ? " danger" : v >= pvWarnAt(s.vmax) ? " hot" : "", pq = h && s.pfp.find(q => dkey(q.t) === dkey(h.t));
     return `<span class="vl${hot}"><i style="background:${vocCol(s.i)}"></i><span class="vn">${esc(pvName(s.g))}</span>` +
-      `<b>${fin(v) ? (h ? "" : "~") + nf(v, h ? 1 : 0) + " V" : "–"}</b>${f && !h ? `<small>${nf(f.lo, 0)}–${nf(f.hi, 0)}</small>` : h && h.x ? `<small>anomala</small>` : pq ? `<small>prevista ${nf(pq.p, 0)}${h.dim ? " · poca luce" : ""}</small>` : h && h.dim ? `<small>poca luce</small>` : ""}</span>`;
+      `<b>${fin(v) ? (h ? "" : "~") + nf(v, h ? 1 : 0) + " V" : "–"}</b>${f && !h ? `<small>${nf(f.lo, 0)}–${nf(f.hi, 0)}</small>` : h && h.x ? `<small>anomala</small>` : pq ? `<small>prevista ${nf(pq.p, 0)}${h.dim ? " · poca luce" : ""}</small>` : h && h.dim ? `<small>poca luce</small>` : ""}` +
+      (hot ? `<em class="vlim">${hot === " danger" ? "al limite" : "vicino al limite"}</em>` : "") + `</span>`;
   }).join("");
   const dt = dayAdd(m0, day) + 12 * HOUR, fcDay = !ser.some(s => s.hist.some(h => dayIdx(h.t, m0) === day));
   const when = `${day === 0 ? "Oggi" : day === 1 ? "Domani" : day === -1 ? "Ieri" : vDay(dt)[0].toUpperCase() + vDay(dt).slice(1)}${tt ? (fcDay ? " · alba verso le " : " · alle ") + hm(tt) : ""}${fin(air) ? " · aria " + nf(air, 0).replace("-", "−") + " °C" : ""}${fin(lux) ? " · luce " + nf(lux, 0) + " W/m²" : ""}${fcDay ? " · previsione" : ""}`;
