@@ -1551,6 +1551,7 @@ html.mon-open,html.mon-open body{overflow:hidden}
 .mon-cut{display:grid;justify-items:center;gap:2px;padding:min(1.6vh,12px) 16px min(1.8vh,14px);border:1px solid var(--line);border-radius:16px;background:var(--surface);text-align:center}
 .mon-cut .l{font-size:clamp(.78rem,min(3.6vw,2.6vh),1rem);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .mon-cut .t{font:700 clamp(2.4rem,min(14vw,8.5vh),5.5rem)/1.05 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.mon-cut.on{border-color:color-mix(in srgb,var(--good) 60%,var(--line))}.mon-cut.on .t{color:var(--good)}
 .mon-cut .t.w{font-family:inherit;font-size:clamp(1.8rem,min(9vw,6vh),3.6rem)}
 .mon-cut .s{font-size:clamp(1rem,min(5vw,3.3vh),1.5rem);color:var(--muted)}
 /* il giorno su una riga sua, sopra l'ora: è la prima cosa che si legge da lontano; con lui l'ora è un po' più piccola */
@@ -2087,7 +2088,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.93"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.94"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -4111,23 +4112,34 @@ function monClock(){
   const t = Math.floor(Date.now() / 120e3);   // anti stampaggio: un passo ogni 2 minuti su un giro di 8 posizioni
   const ms = $("mon").style; ms.setProperty("--mx", [0, 3, 3, 0, -3, -3, 0, 2][t % 8] + "px"); ms.setProperty("--my", [0, 0, 3, 3, 0, -3, -3, 2][t % 8] + "px");
 }
-// a che ora stacca: la stessa risposta di «Batterie su solare» (solarPlan), ridotta all'orario. Il numero grande è sempre l'ora in cui la scheda
-// (o l'inverter) staccherebbe con la casa sulle batterie, anche con la casa su Enel; se è già successo lo dice la riga sotto
+/* il riquadro in basso del Monitor (2.94, voluto dall'utente): con la casa su Solare quando la scheda (o l'inverter) staccherà il solare, con la
+   casa su Enel quando la scheda lo riattaccherà. Gli orari sono quelli della Dashboard: lo stacco da solarPlan, il riattacco da swNext (la
+   stessa ricerca della sezione «Solare staccato», calcolata da drawSolar prima di questa). Se il solare l'ha spento qualcun altro (tu, lo scatto
+   dello Shelly, l'inverter da solo) la scheda non lo riattacca: lo dice */
 function monCut(k, f){
-  const now = nowOf(data), ao = data.ao, lim = aoLimit(), when = t => dayWord(t) === "oggi" ? "" : dayWord(t) + " ", at = t => (dayWord(t) === "oggi" ? "" : dayWord(t).slice(0, 3) + " ") + hm(t);
-  if (!k.on) return { l: "Stacco del solare", t: "–", s: "nessuna batteria risponde" };
-  if (lim && ao && ao.st === 2 && data.cb && data.cb.ok !== false && houseNow() === 1) return { c: "bad", l: "La scheda sta per staccare il solare", t: "adesso", w: 1, s: "una soglia è superata" };
-  const ic = invCutNow() ? (data.open.find(r => r[0] === "INV_CUT") || [])[3] : null;
-  const past = invCutNow() ? `inverter staccato${fin(ic) ? " " + at(ic) : ""}` : lim && ao && ao.st === 3 ? `staccato${fin(ao.at) ? " " + at(ao.at) : ""}` : "";
-  const P = solarPlan(k, f);
-  if (!P || (P.a.unknown && !P.ev)) return { c: past ? "warn" : "", l: "Stacco del solare", t: "–", s: past || (P ? "serve il consumo della casa sulle batterie" : "serve la previsione") };
-  if (fin(P.first)) {
-    const t = Math.max(P.first, now + 300), h = (t - now) / HOUR;
-    return { c: past ? "warn" : h < 3 ? "warn" : "", l: P.on ? (P.byAo ? "La scheda stacca il solare alle" : "L'inverter stacca alle") : (P.byAo ? "Su solare la scheda stacca alle" : "Su solare l'inverter stacca alle"),
-      t: hm(q15(t)), d: dayWord(t), s: (past ? past + " · " : "") + "tra " + dur(Math.max(.25, h)) };   // d: il giorno, in grande: si legge da lontano
+  const now = nowOf(data), ao = data.ao, lim = aoLimit(), at = t => (dayWord(t) === "oggi" ? "" : dayWord(t).slice(0, 3) + " ") + hm(t);
+  if (!k.on) return { l: "Solare", t: "–", s: "nessuna batteria risponde" };
+  const onBat = houseNow() === 1, cb = data.cb, cbOff = !!(cb && cb.ok !== false && cb.on === false);
+  if (onBat) {
+    if (lim && ao && ao.st === 2 && cb && cb.ok !== false) return { c: "bad", l: "La scheda stacca il solare", t: "adesso", w: 1, s: "una soglia è superata" };
+    const P = solarPlan(k, f);
+    if (!P || (P.a.unknown && !P.ev)) return { l: "Stacca il solare", t: "–", s: P ? "serve il consumo della casa sulle batterie" : "serve la previsione" };
+    if (fin(P.first)) { const t = Math.max(P.first, now + 300), h = (t - now) / HOUR;
+      return { c: h < 3 ? "warn" : "", l: P.byAo ? "La scheda stacca il solare" : "L'inverter stacca", t: hm(q15(t)), d: dayWord(t), s: "tra " + dur(Math.max(.25, h)) }; }
+    return { l: "Stacca il solare", t: "nessuno", w: 1, s: fin(P.sunAt) ? `le batterie arrivano al sole (${dayWord(P.sunAt) === "oggi" ? "" : dayWord(P.sunAt) + " "}${hm(q15(P.sunAt))})` : "nelle prossime 48 ore" };
   }
-  return { c: past ? "warn" : "", l: P.on ? "Stacco del solare" : "Su solare stacco", t: "nessuno", w: 1,
-    s: past || (fin(P.sunAt) ? `le batterie arrivano al sole (${when(P.sunAt)}${hm(q15(P.sunAt))})` : "nelle prossime 48 ore") };
+  // la casa è su Enel: quando torna sul solare
+  if (invCutNow()) { const ic = (data.open.find(r => r[0] === "INV_CUT") || [])[3];
+    return { c: "warn", l: "Attacca il solare", t: "inverter", w: 1, s: `ha staccato da solo${fin(ic) ? " " + at(ic) : ""} · riparte quando le batterie risalgono` }; }
+  if (lim && ao && ao.st === 3) {
+    const u = upOf(aoUpBoard(ao), lim), x = swNext && swNext.on ? swNext : null, past = `staccato${fin(ao.at) ? " " + at(ao.at) : ""}`;
+    if (u <= 0) return { l: "Attacca il solare", t: "a mano", w: 1, s: past + " · la riaccendi tu dal tasto" };
+    const cond = u >= 100 ? "quando sono tutte al 100%" : `quando la più debole arriva al ${nf(u, 0)}%`;
+    if (x && fin(x.t)) { const t = Math.max(x.t, now + 300); return { c: "on", l: "La scheda attacca il solare", t: hm(q15(t)), d: dayWord(t), s: `${cond} · tra ${dur(Math.max(.25, (t - now) / HOUR))}` }; }
+    return { c: "on", l: "La scheda attacca il solare", t: u >= 100 ? "al 100%" : `al ${nf(u, 0)}%`, w: 1, s: `col sole · non nelle prossime 48 ore · ${past}` };
+  }
+  if (cbOff) return { l: "Attacca il solare", t: "a mano", w: 1, s: "l'uscita è spenta, non dalla scheda: la riaccendi tu" };
+  return { l: "Attacca il solare", t: "–", w: 1, s: cb && cb.ok === false ? "lo Shelly non risponde: l'inverter è fermo" : "lo Shelly è ON, la casa la tiene su Enel l'ATS" };
 }
 // il quadrante che si muove, uguale in Dashboard e nel Monitor: la cometa corre solo dentro la parte piena; più potenza, più veloce (durata a
 // scatti di 0,2 s per non farla saltare a ogni lettura); colore d'avviso sotto la carica bassa
@@ -4166,7 +4178,7 @@ function drawMon(k, f){
   sb.textContent = !k.on ? "" : chg ? "IN CARICA" : dsg ? "IN SCARICA" : "A RIPOSO";
   pw.setAttribute("class", "pw" + (chg ? " chg" : "")); sb.setAttribute("class", "sb" + (chg ? " chg" : ""));
   $("mon-gs").setAttribute("aria-label", ok ? `Carica ${Math.round(k.soc)} per cento` : "Carica non disponibile");
-  drawVolt(k, $("mon-v"));
+  drawVolt(k, $("mon-v"), false);   // 2.94: nel Monitor solo il numero, senza la barra (voluto dall'utente: più spazio al quadrante)
   const c = monCut(k, f), box = $("mon-cut"), h = `<span class="l">${c.l}</span>${c.d ? `<span class="d">${c.d}</span>` : ""}<span class="t${c.w ? " w" : ""}">${c.t}</span><span class="s">${c.s}</span>`;
   box.className = "mon-cut" + (c.c ? " " + c.c : "");
   if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
@@ -4174,7 +4186,7 @@ function drawMon(k, f){
 }
 // tensione del banco (le batterie sono in parallelo: è la stessa per tutte, faccio la media) su una scala da vuoto a pieno
 const V_LO = 44.8, V_HI = 58.4, V_WARN = 48, V_BOOST = 56; // 2,80 · 3,65 · 3,00 · 3,50 V a cella
-function drawVolt(k, el = $("volt")){
+function drawVolt(k, el = $("volt"), bar = true){
   if (!k.on || !fin(k.v) || k.v < 30) { el.innerHTML = ""; el.removeAttribute("aria-label"); return; }
   const v = k.v, x = u => (clamp((u - V_LO) / (V_HI - V_LO), 0, 1) * 100).toFixed(1) + "%";
   el.classList.toggle("low", v < V_WARN);
@@ -4182,8 +4194,8 @@ function drawVolt(k, el = $("volt")){
   el.setAttribute("aria-label", `Tensione delle batterie ${nf(v, 2)} volt`);
   el.innerHTML = `<span class="eta-txt">` +
     `<span class="volt-h"><b>${nf(v, 2)}<u>V</u></b></span>` +
-    `<span class="volt-bar"><span class="lo" style="width:${x(V_WARN)}"></span><span class="bo" style="left:${x(V_BOOST)}"></span><i style="width:${x(v)}"></i><em style="left:${x(v)}"></em></span>` +
-    `<span class="volt-sc"><span style="left:0">${nf(V_LO, 1)}</span><span style="left:${x(V_WARN)}">48</span><span style="left:${x(52)}">52</span><span style="left:${x(V_BOOST)}">56</span><span style="left:100%">${nf(V_HI, 1)}</span></span></span>`;
+    (!bar ? "" : `<span class="volt-bar"><span class="lo" style="width:${x(V_WARN)}"></span><span class="bo" style="left:${x(V_BOOST)}"></span><i style="width:${x(v)}"></i><em style="left:${x(v)}"></em></span>` +
+    `<span class="volt-sc"><span style="left:0">${nf(V_LO, 1)}</span><span style="left:${x(V_WARN)}">48</span><span style="left:${x(52)}">52</span><span style="left:${x(V_BOOST)}">56</span><span style="left:100%">${nf(V_HI, 1)}</span></span>`) + `</span>`;
 }
 function bank(bs){
   const on = bs.filter(b => b.online);
