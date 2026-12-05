@@ -2106,7 +2106,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.96"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.97"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -5805,10 +5805,17 @@ function appAlerts(bs, k, f){
   if (S.alPv && Array.isArray(data.pv) && hr >= 13 && !cutDay) {
     const gs = data.pv.filter(g => g.online !== false && fin(dayRatio(g))), rs = gs.map(dayRatio), best = Math.max(0, ...rs);
     // un avviso solo per tutti i gruppi che rendono meno (2.90)
-    const low = gs.map((g, j) => ({ g, l: 1 - rs[j] / best })).filter(x => gs.length > 1 && best >= .25 && x.l > .3).sort((a, b) => b.l - a.l);
+    // 2.97: chi ha la sua mappa del sole si confronta col suo solito, gli altri ancora col gruppo migliore
+    const low = data.pv.filter(g => g.online !== false).map(g => {
+      const fit = selfFit(g);
+      if (fit) { const s = selfDay(g, fit); return { g, self: true, l: fin(s) ? 1 - s : NaN }; }
+      const j = gs.indexOf(g); return { g, self: false, l: j >= 0 && gs.length > 1 && best >= .25 ? 1 - rs[j] / best : NaN };
+    }).filter(x => x.l > .3).sort((a, b) => b.l - a.l);
+    const why = x => (low.length > 1 ? `${pvName(x.g)} −${nf(x.l * 100, 0)}% ${x.self ? "dal solito" : "sugli altri"}: ` : "") +
+      ((t => low.length > 1 ? t.replace(/^Il /, "il ") : t)(strGone(x.g, x.l)) || (low.length > 1 ? "pannelli sporchi, un'ombra nuova o una stringa saltata." : "Pannelli sporchi, un'ombra nuova o una stringa saltata."));
     if (low.length) push({ id: "pvlow", sev: "alarm", who: low.length > 1 ? "Pannelli" : pvName(low[0].g),
-      t: low.length > 1 ? `Oggi ${low.length} gruppi rendono meno` : `Oggi rende il ${nf(low[0].l * 100, 0)}% meno degli altri`,
-      d: low.map(x => (low.length > 1 ? `${pvName(x.g)} −${nf(x.l * 100, 0)}%: ` : "") + ((t => low.length > 1 ? t.replace(/^Il /, "il ") : t)(strGone(x.g, x.l)) || (low.length > 1 ? "pannelli sporchi, un'ombra nuova o una stringa saltata." : "Pannelli sporchi, un'ombra nuova o una stringa saltata."))).join(" ") });
+      t: low.length > 1 ? `Oggi ${low.length} gruppi rendono meno` : `Oggi rende il ${nf(low[0].l * 100, 0)}% meno ${low[0].self ? "del solito" : "degli altri"}`,
+      d: (low.length === 1 && low[0].self ? "Rispetto alle sue giornate con lo stesso sole, ombre di tutti i giorni comprese. " : "") + low.map(why).join(" ") });
   }
   return out;
 }
@@ -5839,6 +5846,42 @@ function nowRatio(g){
   if (!ir) return g.w / (g.kwp * 1000);
   const e = planeGti(ir, planeOf(g), t);
   return e > 60 ? g.w / g.kwp / e : NaN;
+}
+// 2.97: ogni gruppo confrontato con sé stesso, con la sua mappa del sole (sunGroups, dal registro per gruppo della 1.05). Un'ombra che c'è
+// tutti i giorni alla stessa ora (i due alberi davanti ai Pannellini, 05/12/2026) è il suo solito e non fa scattare niente: resta il calo
+// rispetto al solito (sporco, ombra nuova, stringa saltata). Una casella conta se vista almeno SELF_N ore, col suo valore senza la spinta
+// verso la media che usa la previsione (con poche ore un'ombra sembrerebbe ancora un calo). Senza mappa del gruppo: confronto con gli altri.
+const SELF_N = 3;
+function selfFit(g){
+  if (!model || !model.H) return null;
+  const x = sunGroups(model).find(s => s.addr === g.addr);
+  return x && x.sun ? x.sun : null;
+}
+// W attesi dal gruppo nell'ora che inizia a t secondo il suo solito in quella posizione del sole (null: casella poco vista o niente sole)
+function selfExp(g, fit, t){
+  const ir = irrAt(t, false); if (!ir) return null;
+  const r = planeGti(ir, planes().find(p => p.addr === g.addr) || planeOf(g), t); if (!(r > 25)) return null;
+  const L = here(), pos = sunPos(t + HOUR / 2, L.lat, L.lon); if (pos.el < 2) return null;
+  const b = fit.map.get(elBin(pos.el) * 16 + azBin(pos.az)); if (!b || b.n < SELF_N) return null;
+  return b.raw * fit.g * r * (1 - .0035 * ((fin(ir.temp) ? ir.temp : 20) + .03 * r - 25));
+}
+// adesso: watt veri diviso il solito; NaN se non si sa o se il sole atteso è poco (sotto il 10% della potenza installata)
+function selfNow(g, fit){
+  if (!fin(g.w) || !(g.kwp > 0)) return NaN;
+  const e = selfExp(g, fit, Math.floor(nowOf(data) / HOUR) * HOUR);
+  return e > g.kwp * 100 ? g.w / e : NaN;
+}
+// oggi: le ore finite del registro per gruppo con la casella vista, senza ore vicine al pieno né ingressi staccati; serve sole atteso
+// per almeno 0,3 kWh per kWp
+function selfDay(g, fit){
+  if (!PVG || !(g.kwp > 0)) return NaN;
+  const t0 = midnight(nowOf(data)), soc0 = new Map(); model.H.forEach(o => { if (o.t >= t0) soc0.set(o.t, o.soc0); });
+  let got = 0, exp = 0;
+  PVG.r.forEach(r => {
+    const wh = r[g.addr]; if (r[0] < t0 || !fin(wh) || soc0.get(r[0]) >= 90 || pvOffDuring(r[0], 1 << (g.addr - 1))) return;
+    const e = selfExp(g, fit, r[0]); if (e !== null) { got += wh; exp += e; }
+  });
+  return exp >= g.kwp * 300 ? got / exp : NaN;
 }
 // un allarme nuovo con la app aperta: vibrazione e due toni brevi. Solo protezioni e allarmi: previsioni e consigli
 // arrivano col meteo qualche secondo dopo l'apertura e non devono suonare. Senza un tocco Chrome blocca suono e vibrazione.
@@ -6484,15 +6527,17 @@ function drawPv(pv, k){
   const ys = on.map(nowRatio).filter(fin), best = ys.length ? Math.max(...ys) : 0, sunNow = on.some(g => yieldOf(g) >= 0.12);
   const fair = ys.length > 1 && sunNow && !on.some(g => g.state === "float") && !(k.soc >= 95);
   $("pv-cols").innerHTML = pv.map(g => {
-    const cut = pvIsOff(g), off = g.online === false || !fin(g.w) || cut, y = yieldOf(g), yr = nowRatio(g);
-    const low = !off && fair && fin(yr) && yr < best * 0.7;
+    const cut = pvIsOff(g), off = g.online === false || !fin(g.w) || cut, y = yieldOf(g), yr = nowRatio(g), fit = selfFit(g);
+    // 2.97: col suo solito se ha la mappa del sole (un'ombra di tutti i giorni non conta), se no col gruppo migliore
+    const sr = fit ? selfNow(g, fit) : NaN, cap = on.some(x => x.state === "float") || k.soc >= 95;
+    const loss = fit ? 1 - sr : 1 - yr / best, low = !off && (fit ? !cap && fin(sr) && sr < .7 : fair && fin(yr) && yr < best * 0.7);
     const st = off ? "mute" : g.w < 5 ? "off" : (g.state in PV_ST ? g.state : "boost");
     const fill = off || !fin(y) ? 0 : Math.max(0, Math.min(1, y)) * 100;
-    const stTxt = off ? (cut ? "Staccato" : "Non risponde") : g.sus ? "Staccato?" : g.fault ? "Guasto" : low ? `Rende −${nf((1 - yr / best) * 100, 0)}%`
+    const stTxt = off ? (cut ? "Staccato" : "Non risponde") : g.sus ? "Staccato?" : g.fault ? "Guasto" : low ? `${fit ? "Solito" : "Rende"} −${nf(loss * 100, 0)}%`
       : g.w < 5 ? (night ? "Notte" : PV_ST[g.state] && g.state !== "boost" ? PV_ST[g.state] : "Fermo") : PV_ST[g.state] || "In carica";
     const [num, unit] = off ? ["–", ""] : power(g.w).split(" ");
     const lit = Math.round(fill / 10), pvLed = !off && fin(g.v) && g.v >= 20 ? "g" : "", batLed = off ? "" : g.fault ? "r" : g.w < 5 ? "" : g.state === "float" ? "g" : "y";
-    return `<div class="pv-col ${st}${low ? " low" : ""}" style="--f:${(fill / 100).toFixed(2)}" role="button" tabindex="0" aria-label="${esc(pvName(g))}: ${cut ? "staccato" : off ? "non risponde" : power(g.w) + ", " + nf(fill, 0) + "% della potenza installata" + (low ? ", rende meno degli altri gruppi" : "")}. Tocca per le impostazioni dei regolatori">` +
+    return `<div class="pv-col ${st}${low ? " low" : ""}" style="--f:${(fill / 100).toFixed(2)}" role="button" tabindex="0" aria-label="${esc(pvName(g))}: ${cut ? "staccato" : off ? "non risponde" : power(g.w) + ", " + nf(fill, 0) + "% della potenza installata" + (low ? `, rende il ${nf(loss * 100, 0)}% meno ${fit ? "del solito" : "degli altri gruppi"}` : "")}. Tocca per le impostazioni dei regolatori">` +
       `<span class="pv-fin" aria-hidden="true"></span>` +
       `<span class="pv-n">${PV_ICON}<span>${esc(pvName(g))}</span></span>` +
       `<span class="pv-lcd"><span class="pv-w">${num}${off ? "" : `<small>${unit}</small>`}</span>` +
