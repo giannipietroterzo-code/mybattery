@@ -237,7 +237,24 @@ section{margin-top:26px}
 .rel-list small{display:block;color:var(--muted);font-size:.76rem}
 .rel-sun{margin-top:14px}
 .rel-sun h4{margin:0 0 6px;font-size:.78rem;font-weight:600;color:var(--muted)}
-.rel-sun svg{display:block;width:100%;height:auto}
+.rel-sun svg{display:block;width:100%;height:auto;margin-top:8px}
+.rel-sun .sc{fill:var(--lith);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rel-sun .sc.lo{fill:var(--alert)}
+.rel-sun .sc.on{stroke:var(--ink);stroke-width:1.6;fill-opacity:1}
+.rel-sun .sc-no{fill:var(--line);opacity:.3}
+.rel-sun .sc-t{font-size:8.5px;fill:var(--muted)}
+.rel-sun .sc-ax{stroke:var(--muted);stroke-width:.6;stroke-dasharray:1.5 2.5;opacity:.45}
+.sun-seg span{font-size:.8rem;padding:7px 2px}
+.sun-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:.74rem;color:var(--muted)}
+.sun-leg span{display:inline-flex;align-items:center;gap:6px}
+.sun-leg i{width:14px;height:8px;border-radius:2px;flex:none}
+.sun-leg i.lo{background:color-mix(in srgb,var(--alert) 75%,transparent)}
+.sun-leg i.mid{background:color-mix(in srgb,var(--lith) 35%,transparent)}
+.sun-leg i.hi{background:var(--lith)}
+.sun-leg i.no{background:color-mix(in srgb,var(--line) 30%,transparent)}
+.sun-info{margin:10px 0 0;padding:9px 11px;border-left:2px solid var(--lith);background:color-mix(in srgb,var(--ink) 5%,transparent);font-size:.84rem;line-height:1.45}
+.sun-info b.lo{color:var(--alert)} .sun-info b.hi{color:var(--lith)}
+.sun-wait{margin:8px 0 0;font-size:.76rem;color:var(--muted)}
 .fc-note:empty{display:none}
 .wx{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
 .wx:empty{display:none}
@@ -2089,7 +2106,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.95"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.96"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -3799,6 +3816,7 @@ async function remApply(b, fresh){
   if (Array.isArray(b.pvbak)) pvbakTake(b.pvbak);   // le copie delle impostazioni dei regolatori (firmware 0.90)
   if (Array.isArray(b.wpk)) wpkTake(b.wpk);   // il picco della pala per quarto d'ora (firmware 0.63)
   if (b.pvv && Array.isArray(b.pvv.v)) pvvTake(b.pvv);   // i volt dei pannelli della giornata (firmware 1.03)
+  if (b.pvg && Array.isArray(b.pvg.r) && pvgTake(b.pvg)) drawReliab();   // la produzione di ogni gruppo ora per ora (firmware 1.05)
   fcCap = fin(b.s.fc_last);
   if (fresh && Array.isArray(b.log)) { const rows = b.log.filter(validRow); if (rows.length) await db.put(rows); logSrc = ""; await realLog(); relearn(); }
 }
@@ -4340,6 +4358,7 @@ function render(m){
 
   drawPv(data.pv, k);
   try { pvvPull(); drawPvv(); } catch (e) { console.error(e); }
+  try { pvgPull(); } catch (e) { console.error(e); }
   try { drawCellH(); } catch (e) { console.error(e); }
   drawSw();
   drawFlow(k);
@@ -4444,6 +4463,35 @@ async function pvvPull(){
   pvvBusy = true;
   try { const j = await (await bFetch("/api/pvv", { cache: "no-store" })).json(); pvvSeen = data.pvv_at; pvvTake(j); drawPvv(); } catch (e) {}
   pvvBusy = false;
+}
+/* ---------- la produzione di ogni gruppo ora per ora (firmware 1.05): serve alla mappa del sole per gruppo ----------
+   La scheda la tiene due anni in /pvg.bin ({s: 3600, r: [[t, g1, g2, g3] in Wh, null = non letto]}): in casa GET /api/pvg?from=… quando
+   cambia pvg_at, a pagine, da fuori casa gli ultimi 21 giorni nel pacchetto. Il telefono tiene la sua copia («mybattery.pvg», due anni). */
+const PVG_KEY = "mybattery.pvg";
+let PVG = null, pvgSeen = null, pvgBusy = false;
+function pvgTake(j){
+  if (!PVG) PVG = (v => v && Array.isArray(v.r) ? v : { r: [] })(lsGet(PVG_KEY));
+  if (!j || !Array.isArray(j.r) || !j.r.length) return false;
+  const m = new Map(PVG.r.map(r => [r[0], r])); let ch = false;
+  j.r.forEach(r => { if (Array.isArray(r) && fin(r[0]) && r[0] > 1.6e9 && JSON.stringify(m.get(r[0])) !== JSON.stringify(r)) { m.set(r[0], r); ch = true; } });
+  if (!ch) return false;
+  PVG.r = [...m.values()].sort((a, b) => a[0] - b[0]).slice(-17520);
+  lsSet(PVG_KEY, PVG); return true;
+}
+async function pvgPull(){
+  if (!PVG) pvgTake(null);
+  if (pvgBusy || mode !== "live" || !data || !fin(data.pvg_at) || data.pvg_at === pvgSeen) return;
+  pvgBusy = true; let ch = false;
+  try {
+    for (let k = 0; k < 15; k++) {
+      const from = PVG.r.length ? PVG.r[PVG.r.length - 1][0] + 1 : 0;
+      const j = await (await bFetch("/api/pvg?from=" + from, { cache: "no-store" })).json();
+      if (pvgTake(j)) ch = true;
+      if (!j.more) { pvgSeen = data.pvg_at; break; }
+    }
+  } catch (e) {}
+  pvgBusy = false;
+  if (ch) drawReliab();
 }
 function drawPvv(){
   const sec = $("pvv-sec"), svg = $("pvv"), gs = Array.isArray(data && data.pv) ? data.pv : [];
@@ -5035,26 +5083,59 @@ function loadBase(M, t, T){
   return Math.max(0, w) * M.lvl;
 }
 
-// mappa del sole: W prodotti per ogni W/m² sul piano dei pannelli, per posizione del sole (5° di altezza × 15° di azimut)
+// mappa del sole: W prodotti per ogni W/m² sul piano dei pannelli, per posizione del sole (5° di altezza × 15° di azimut).
+// sunFit la calcola da una serie di ore {t, pv (Wh), r (W/m² sul piano), temp, pos}: per tutti i gruppi insieme (learnSun, la usa anche la
+// previsione) e per ogni gruppo (sunGroups, solo da guardare). In ogni casella anche l'ora media del giorno in cui il sole ci passa (h).
+function sunFit(pts, last){
+  let sxy = 0, sxx = 0, n = 0; const bins = new Map();
+  pts.forEach(o => {
+    const y = o.pv / (1 - .0035 * ((fin(o.temp) ? o.temp : 20) + .03 * o.r - 25)), w = Math.exp(-(last - o.t) / (45 * DAY));
+    sxy += w * y * o.r; sxx += w * o.r * o.r; n++;
+    const k = elBin(o.pos.el) * 16 + azBin(o.pos.az), d = new Date((o.t + HOUR / 2) * 1000); let b = bins.get(k); if (!b) bins.set(k, b = { sxy: 0, sxx: 0, n: 0, h: 0 });
+    b.sxy += w * y * o.r; b.sxx += w * o.r * o.r; b.n++; b.h += d.getHours() + d.getMinutes() / 60;
+  });
+  if (n < 20 || !sxx) return null;
+  const g = sxy / sxx, map = new Map();
+  bins.forEach((b, k) => { const gb = b.sxx ? b.sxy / b.sxx : g; map.set(k, { g: (b.n * gb + 5 * g) / (b.n + 5), raw: gb / g, n: b.n, h: b.h / b.n }); }); // poche ore: vicino alla media
+  return { g, map, n };
+}
+// un'ora vale se c'era sole sul piano (oltre 25 W/m²), il sole era sopra i 2° e nessun ingresso (di quei gruppi) era staccato
+function sunPt(t, r, ir, bits){
+  if (!(r > 25) || pvOffDuring(t, bits)) return null;
+  const L = here(), pos = sunPos(t + HOUR / 2, L.lat, L.lon); return pos.el < 2 ? null : { t, r, temp: ir.temp, pos };
+}
 function learnSun(M){
-  const L = here(); let sxy = 0, sxx = 0, n = 0; const bins = new Map();
+  const pts = [];
   M.H.forEach(o => {
     if (o.soc0 >= 90) return;                              // vicino al pieno i regolatori tagliano: la produzione non dice quanto sole c'era
     const ir = irrAt(o.t, false); if (!ir) return;
-    const r = effIrr(ir, o.t); if (!(r > 25) || pvOffDuring(o.t)) return;
-    const pos = sunPos(o.t + HOUR / 2, L.lat, L.lon); if (pos.el < 2) return;
+    const q = sunPt(o.t, effIrr(ir, o.t), ir, 7); if (!q) return;
     let pv = o.pv;
     if (pv === null) { const d = new Date(o.t * 1000), p = M.prof[dayType(d)][d.getHours()]; pv = p ? o.net + p.w : null; } // senza regolatori: netto + consumi tipici
     if (!fin(pv) || pv < 0) return;
-    const y = pv / (1 - .0035 * ((fin(ir.temp) ? ir.temp : 20) + .03 * r - 25)), w = Math.exp(-(M.last - o.t) / (45 * DAY));
-    sxy += w * y * r; sxx += w * r * r; n++;
-    const k = elBin(pos.el) * 16 + azBin(pos.az); let b = bins.get(k); if (!b) bins.set(k, b = { sxy: 0, sxx: 0, n: 0 });
-    b.sxy += w * y * r; b.sxx += w * r * r; b.n++;
+    q.pv = pv; pts.push(q);
   });
-  if (n < 20 || !sxx) { M.sun = null; return; }
-  const g = sxy / sxx, map = new Map();
-  bins.forEach((b, k) => { const gb = b.sxx ? b.sxy / b.sxx : g; map.set(k, { g: (b.n * gb + 5 * g) / (b.n + 5), raw: gb / g, n: b.n }); }); // poche ore: vicino alla media
-  M.sun = { g, map, n };
+  M.sun = sunFit(pts, M.last);
+}
+// le mappe di ogni gruppo, dal registro orario per gruppo della scheda (PVG, firmware 1.05). Con la falda di quel gruppo; le ore vicine al
+// pieno si scartano come per tutti (dal registro della scheda, se l'ora c'è)
+let sunGMemo = { key: "", v: [] };
+function sunGroups(M){
+  const gs = Array.isArray(data && data.pv) ? data.pv : [], rows = PVG ? PVG.r : [];
+  const key = `${rows.length}:${rows.length ? rows[rows.length - 1][0] : 0}:${M.last}:${planeSig()}`;
+  if (sunGMemo.key === key) return sunGMemo.v;
+  const soc0 = new Map(); M.H.forEach(o => soc0.set(o.t, o.soc0));
+  const v = gs.map(g => {
+    const pl = planes().find(p => p.addr === g.addr) || planeOf(g), i = g.addr, pts = [];
+    rows.forEach(r => {
+      const wh = r[i]; if (!fin(wh) || wh < 0 || soc0.get(r[0]) >= 90) return;
+      const ir = irrAt(r[0], false); if (!ir) return;
+      const q = sunPt(r[0], planeGti(ir, pl, r[0]), ir, 1 << (i - 1)); if (q) { q.pv = wh; pts.push(q); }
+    });
+    return { addr: g.addr, name: pvName(g), hours: pts.length, sun: sunFit(pts, M.last) };
+  }).sort((a, b) => pvPos(a) - pvPos(b));
+  sunGMemo = { key, v };
+  return v;
 }
 // sole previsto all'ora che inizia a t (W), con il limite dei regolatori
 function pvBase(M, t, asFc){
@@ -5429,9 +5510,9 @@ function pvOffKeep(h){
   let ch = false; h.forEach(r => { if (Array.isArray(r) && fin(r[0]) && r[0] > 1.6e9 && !pvOffH.some(x => x[0] === r[0])) { pvOffH.push([r[0], r[1]]); ch = true; } });
   if (ch) { pvOffH.sort((a, b) => a[0] - b[0]); pvOffH = pvOffH.slice(-200); try { localStorage.setItem(PVOH_KEY, JSON.stringify(pvOffH)); } catch (e) {} }
 }
-function pvOffDuring(t){   // qualche ingresso era staccato in quell'ora?
-  let m = 0; for (const r of pvOffH) { if (r[0] >= t + HOUR) break; if (r[0] > t && r[1]) return true; m = r[1]; }
-  return !!m;
+function pvOffDuring(t, bits = 7){   // qualche ingresso (fra quelli di bits: 1 << (indirizzo − 1)) era staccato in quell'ora?
+  let m = 0; for (const r of pvOffH) { if (r[0] >= t + HOUR) break; if (r[0] > t && r[1] & bits) return true; m = r[1]; }
+  return !!(m & bits);
 }
 // quota dei pannelli disponibile in un'ora futura: chi è staccato torna quando la scheda dice che è sicuro ricollegarlo
 function pvAvail(t){
@@ -6015,24 +6096,81 @@ function drawReliab(){
   if (M.insight.hol) items.push(["cal", "I festivi valgono come domeniche", `${M.insight.hol} nel periodo imparato.`]);
   list.innerHTML = items.map(([i, t, d]) => `<li><span class="ri">${ico(REL_ICON[i])}</span><span><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ""}</span></li>`).join("");
 
-  // mappa del sole: quanto rendono i pannelli rispetto alla media, per posizione del sole
-  if (M.sun) {
-    const cw = 320 / 16, ch = 9, rows = 12, L = 20; let g = "";
-    for (let e = 0; e < rows; e++) for (let a = 0; a < 16; a++) {
-      const b = M.sun.map.get(e * 16 + a), y = (rows - 1 - e) * (ch + 1.5);
-      if (!b || b.n < 2) { g += `<rect x="${(L + a * cw).toFixed(1)}" y="${y.toFixed(1)}" width="${(cw - 1.5).toFixed(1)}" height="${ch}" rx="2" fill="var(--line)" opacity=".3"/>`; continue; }
-      const r = clamp(b.raw, .2, 1.3), low = r < .85;
-      g += `<rect x="${(L + a * cw).toFixed(1)}" y="${y.toFixed(1)}" width="${(cw - 1.5).toFixed(1)}" height="${ch}" rx="2" fill="${low ? "var(--alert)" : "var(--lith)"}" fill-opacity="${(low ? .35 + (1 - r) * .8 : .25 + (r - .85) * 1.6).toFixed(2)}"><title>sole a ${a * 15 - 112.5}° · ${e * 5}–${e * 5 + 5}° di altezza · ${nf(b.raw * 100, 0)}% della media</title></rect>`;
-    }
-    const yb = rows * (ch + 1.5) + 10;
-    g += [["Est", 0], ["Sud", 8], ["Ovest", 16]].map(([t, a]) => `<text x="${(L + a * cw).toFixed(1)}" y="${yb}" text-anchor="${a === 0 ? "start" : a === 16 ? "end" : "middle"}" font-size="9" fill="var(--muted)">${t}</text>`).join("") +
-      `<text x="0" y="8" font-size="9" fill="var(--muted)">alto</text><text x="0" y="${rows * (ch + 1.5) - 2}" font-size="9" fill="var(--muted)">basso</text>`;
-    sunEl.innerHTML = `<h4>Mappa del sole: dove i pannelli rendono meno (rosso) o di più</h4><svg viewBox="0 0 340 ${yb + 2}">${g}</svg>`;
-  } else sunEl.innerHTML = "";
+  drawSunMap(M);
   note.textContent = (arch ? `Controllate ${arch.n} previsioni vere, fatte nelle ultime settimane e confrontate con com'è andata.`
     : `Controllate ${cal.n} previsioni rifatte sui giorni passati${cal.src === "sim" ? " della demo" : ""}: dalle prime settimane con la scheda conteranno quelle vere.`) +
     ` Più giorni passano, più si affina.`;
 }
+
+/* ---------- mappa del sole (2.96, voluta dall'utente il 05/12/2026: legenda, tocco sulle caselle, una mappa per gruppo) ----------
+   Ogni casella è una posizione del sole: in orizzontale la direzione (15°, da est a ovest), in verticale l'altezza (5°, fino a 70°). Il colore è
+   quanto rendono lì i pannelli per ogni W/m² sul loro piano, rispetto alla loro media: rosso sotto l'85%, ambra sopra, più acceso = di più.
+   «Tutti» è la mappa della previsione (registro della scheda); i gruppi vengono dal registro orario per gruppo (firmware 1.05) e compaiono
+   con almeno 20 ore di sole. Il tocco su una casella la descrive sotto; la frase dice la zona che rende meno, se c'è. */
+let sunSel = 0, sunPick = null;
+const SUN_ROWS = 14, SUN_CW = 20, SUN_CH = 8, SUN_GAP = 1.5, SUN_L = 22;
+const sunDir = az => az < -67.5 ? "est" : az < -22.5 ? "sud-est" : az <= 22.5 ? "sud" : az <= 67.5 ? "sud-ovest" : "ovest";
+const sunHm = h => { const q = Math.round(h * 4) / 4, hh = Math.floor(q) % 24, mm = Math.round((q - Math.floor(q)) * 60); return `${hh}:${String(mm).padStart(2, "0")}`; };
+const sunAz = k => (k % 16) * 15 - 112.5, sunEl0 = k => Math.floor(k / 16) * 5;
+// la zona che rende meno: caselle rosse viste almeno 3 volte, per lato del cielo (mattina, mezzogiorno, pomeriggio); la peggiore pesata per ore
+function sunWorst(map){
+  const side = new Map();
+  map.forEach((b, k) => { if (b.n < 3 || b.raw >= .85) return; const az = sunAz(k), sd = az < -22.5 ? 0 : az > 22.5 ? 2 : 1;
+    let z = side.get(sd); if (!z) side.set(sd, z = { w: 0, s: 0, h0: 24, h1: 0, el0: 90, el1: 0, az: 0 });
+    z.w += b.n; z.s += b.n * b.raw; z.az += b.n * az; z.h0 = Math.min(z.h0, b.h); z.h1 = Math.max(z.h1, b.h); z.el0 = Math.min(z.el0, sunEl0(k)); z.el1 = Math.max(z.el1, sunEl0(k) + 5); });
+  let best = null; side.forEach(z => { z.raw = z.s / z.w; z.az /= z.w; if (z.w >= 4 && (!best || (1 - z.raw) * z.w > (1 - best.raw) * best.w)) best = z; });
+  return best;
+}
+function drawSunMap(M){
+  const el = $("rel-sun");
+  if (!M || !M.sun) { el.innerHTML = ""; return; }
+  const gs = sunGroups(M), ready = gs.filter(g => g.sun);
+  if (sunSel && !ready.some(g => g.addr === sunSel)) { sunSel = 0; sunPick = null; }
+  const cur = sunSel ? ready.find(g => g.addr === sunSel).sun : M.sun, map = cur.map;
+  const W = SUN_L + 16 * SUN_CW, yb = SUN_ROWS * (SUN_CH + SUN_GAP) + 11;
+  let g = "";
+  for (let e = 0; e < SUN_ROWS; e++) for (let a = 0; a < 16; a++) {
+    const k = e * 16 + a, b = map.get(k), x = SUN_L + a * SUN_CW, y = (SUN_ROWS - 1 - e) * (SUN_CH + SUN_GAP), sel = sunPick === k;
+    const at = `x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(SUN_CW - SUN_GAP).toFixed(1)}" height="${SUN_CH}" rx="2"`;
+    if (!b || b.n < 2) { g += `<rect ${at} class="sc-no"/>`; continue; }
+    const r = clamp(b.raw, .2, 1.3), low = r < .85;
+    g += `<rect ${at} data-k="${k}" class="sc${low ? " lo" : ""}${sel ? " on" : ""}" fill-opacity="${(low ? .35 + (1 - r) * .8 : .25 + (r - .85) * 1.6).toFixed(2)}"/>`;
+  }
+  const ax = az => SUN_L + (az + 120) / 15 * SUN_CW - SUN_GAP / 2;   // la x di una direzione (bordo fra due colonne)
+  g += [["Est", -90], ["Sud-est", -45], ["Sud", 0], ["Sud-ovest", 45], ["Ovest", 90]].map(([t, az]) => `<text x="${ax(az).toFixed(1)}" y="${yb}" text-anchor="middle" class="sc-t">${t}</text>`).join("") +
+    [0, 30, 60].map(d => `<text x="${SUN_L - 4}" y="${((SUN_ROWS - 1 - d / 5) * (SUN_CH + SUN_GAP) + SUN_CH - .5).toFixed(1)}" text-anchor="end" class="sc-t">${d}°</text>`).join("") +
+    [-90, -45, 0, 45, 90].map(az => `<line x1="${ax(az).toFixed(1)}" x2="${ax(az).toFixed(1)}" y1="0" y2="${yb - 9}" class="sc-ax"/>`).join("");
+  // sotto: la casella toccata, o la zona che rende meno
+  let info;
+  const b = sunPick !== null ? map.get(sunPick) : null;
+  if (b) {
+    const az = sunAz(sunPick), e0 = sunEl0(sunPick), p = Math.round(b.raw * 100);
+    info = `<b>Sole a ${sunDir(az)}, ${e0}–${e0 + 5}° di altezza</b> · verso le ${sunHm(b.h)} · ${b.n} ${b.n === 1 ? "ora vista" : "ore viste"}<br>` +
+      `Rendono il <b class="${p < 85 ? "lo" : "hi"}">${p}%</b> della media${p < 85 ? ` (${100 - p}% in meno)` : p > 105 ? ` (${p - 100}% in più)` : ""}.${b.n < 4 ? " Poche ore: da prendere con le molle." : ""}`;
+  } else {
+    const z = sunWorst(map);
+    info = z ? `Rende meno <b>verso le ${sunHm(z.h0)}${z.h1 - z.h0 >= .5 ? `–${sunHm(z.h1)}` : ""}</b>, col sole a ${sunDir(z.az)} fra ${z.el0} e ${z.el1}°: ` +
+        `<b class="lo">${Math.round((1 - z.raw) * 100)}% in meno</b>${z.el1 <= 10 ? ". Col sole così basso conta anche l'errore della previsione." : ": forse un'ombra."} Tocca una casella per i dettagli.`
+      : "Nessuna zona che renda chiaramente meno. Tocca una casella per i dettagli.";
+  }
+  const tabs = ready.length ? `<fieldset class="seg sun-seg"><legend>Gruppo</legend>` +
+    [{ addr: 0, name: "Tutti" }, ...ready].map(x => `<label><input type="radio" name="sun-g" value="${x.addr}"${x.addr === sunSel ? " checked" : ""}><span>${esc(x.name)}</span></label>`).join("") + `</fieldset>` : "";
+  const wait = gs.filter(x => !x.sun), waitTxt = !wait.length ? "" : `<p class="sun-wait">${ready.length ? esc(wait.map(x => x.name).join(", ")) + ": ancora poche ore di sole viste." :
+    `Mappa per gruppo: la scheda registra ogni gruppo dalla 1.05, la mappa compare dopo qualche giornata di sole${gs.length && gs[0].hours ? ` (${Math.max(...gs.map(x => x.hours))} ore su 20)` : ""}.`}</p>`;
+  el.innerHTML = `<h4>Mappa del sole: quanto rendono i pannelli secondo dov'è il sole</h4>${tabs}` +
+    `<svg viewBox="0 0 ${W} ${yb + 2}" role="img" aria-label="Mappa del sole">${g}</svg>` +
+    `<div class="sun-leg"><span><i class="lo"></i>meno della media</span><span><i class="mid"></i>nella media</span><span><i class="hi"></i>di più</span><span><i class="no"></i>non ancora visto</span></div>` +
+    `<p class="sun-info">${info}</p>${waitTxt}`;
+}
+// tocco su una casella (di nuovo: si toglie) e cambio di gruppo
+document.addEventListener("click", e => {
+  const r = e.target.closest && e.target.closest("#rel-sun rect[data-k]"); if (!r) return;
+  const k = +r.dataset.k; sunPick = sunPick === k ? null : k; drawSunMap(model);
+});
+document.addEventListener("change", e => {
+  if (!e.target.matches || !e.target.matches('#rel-sun input[name="sun-g"]')) return;
+  sunSel = +e.target.value; sunPick = null; drawSunMap(model);
+});
 
 /* ---------- pannello "Abitudini di consumo": mappa settimana × ore e consumi che ritornano ---------- */
 const HAB_ICON = {
