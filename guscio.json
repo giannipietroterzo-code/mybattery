@@ -1,8 +1,8 @@
 {
- "v": "1.5",
- "code": 6,
- "url": "https://github.com/giannipietroterzo-code/mybattery/releases/download/guscio-1.5/MyBattery.apk",
- "size": 72808,
- "sha256": "90bfbfaa2c14bc9d4152489ecf97b6bfafb573c494f5e270dcab63580efebd23",
- "note": "Fuori casa niente radar: la app da fuori casa si apre subito (col WiFi dopo 3 secondi al massimo), e se esci di casa con la app aperta ci passa da sola."
+ "v": "1.6",
+ "code": 7,
+ "url": "https://github.com/giannipietroterzo-code/mybattery/releases/download/guscio-1.6/MyBattery.apk",
+ "size": 72918,
+ "sha256": "444bfffe9440f00c5fb5906f65aeb23f4f7e3faea87948a18dcdf9f4ba075429",
+ "note": "Il tocco sulle notifiche ntfy apre MyBattery invece di Chrome"
 }
