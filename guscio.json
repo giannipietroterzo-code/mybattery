@@ -1,8 +1,8 @@
 {
- "v": "1.6",
- "code": 7,
- "url": "https://github.com/giannipietroterzo-code/mybattery/releases/download/guscio-1.6/MyBattery.apk",
- "size": 72918,
- "sha256": "444bfffe9440f00c5fb5906f65aeb23f4f7e3faea87948a18dcdf9f4ba075429",
- "note": "Il tocco sulle notifiche ntfy apre MyBattery invece di Chrome"
+ "v": "1.7",
+ "code": 8,
+ "url": "https://github.com/giannipietroterzo-code/mybattery/releases/download/guscio-1.7/MyBattery.apk",
+ "size": 73447,
+ "sha256": "a37192217efe9f9dbfbb6aad35c6f16d82f47bd4b6e739c80ecba151e8081462",
+ "note": "Il tocco su una notifica apre MyBattery sull'avviso che l'ha mandata"
 }
