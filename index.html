@@ -2106,7 +2106,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.97"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.98"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -5903,7 +5903,10 @@ function ringNew(items){
 
 // ntfy: canale privato casuale. Gli allarmi li manda la scheda (le arriva con le impostazioni condivise);
 // la app manda solo le previsioni, programmate quando la chiudi e annullate quando la riapri
-const NTFY = "https://ntfy.sh", NTFY_KEY = "mybattery.ntfy.v1", APP_URL = "https://giannipietroterzo-code.github.io/mybattery/"; // il tocco sulla notifica apre sempre questa: funziona anche da fuori casa
+const NTFY = "https://ntfy.sh", NTFY_KEY = "mybattery.ntfy.v1", APP_URL = "https://giannipietroterzo-code.github.io/mybattery/";
+// 2.98: il tocco sulla notifica apre il guscio Android (link mybattery://, dalla 1.6), non Chrome; il tasto «Nel browser» apre la app del sito,
+// che funziona anche da fuori casa e su un telefono senza guscio (lì il tocco non trova nessuna app)
+const APP_LINK = "mybattery://apri", NTFY_OPEN = { click: APP_LINK, actions: [{ action: "view", label: "Nel browser", url: APP_URL, clear: true }] };
 const newTopic = () => "mybattery-" + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join("");
 const ntfyPub = (msg, keep) => fetch(NTFY + "/", { method: "POST", body: JSON.stringify(msg), keepalive: !!keep });
 const readSched = () => { try { return JSON.parse(localStorage.getItem(NTFY_KEY) || "{}") || {}; } catch (e) { return {}; } };
@@ -5955,7 +5958,7 @@ async function ntfyTest(urg){
     } catch (e) { toast("Scheda non raggiungibile"); }
     return;
   }
-  ntfyPub({ topic: S.ntfy, title: urg ? "Protezione · prova urgente" : "MyBattery · prova", tags: [urg ? "rotating_light" : "battery"], priority: urg ? 5 : 3, click: APP_URL,
+  ntfyPub({ topic: S.ntfy, title: urg ? "Protezione · prova urgente" : "MyBattery · prova", tags: [urg ? "rotating_light" : "battery"], priority: urg ? 5 : 3, ...NTFY_OPEN,
     message: urg ? "Prova: le protezioni del BMS arrivano così, anche con gli avvisi silenziati." : "Prova: gli avvisi arriveranno così, anche con la app chiusa." })
     .then(r => toast(r.ok ? "Prova inviata" : "ntfy non risponde")).catch(() => toast("Nessuna rete"));
 }
@@ -5974,7 +5977,7 @@ function scheduleOnClose(){
     if (at < muteUntil) return;                                 // silenziati: questa salta
     sched[seq] = at;
     ntfyPub({ topic: S.ntfy, sequence_id: seq, delay: String(at), title: a.sev === "tip" ? "MyBattery · consiglio" : "MyBattery · previsione",
-      message: `${alWhen(a.at)} · ${a.who ? a.who + ": " : ""}${a.t}. ${a.d}`, tags: [a.sev === "tip" ? "bulb" : pvfc || a.id.startsWith("fccut") ? "warning" : "chart_with_downwards_trend"], priority: a.sev === "tip" ? 3 : pvfc || a.id.startsWith("fccut") ? 5 : 4, click: APP_URL }, true).catch(() => {});
+      message: `${alWhen(a.at)} · ${a.who ? a.who + ": " : ""}${a.t}. ${a.d}`, tags: [a.sev === "tip" ? "bulb" : pvfc || a.id.startsWith("fccut") ? "warning" : "chart_with_downwards_trend"], priority: a.sev === "tip" ? 3 : pvfc || a.id.startsWith("fccut") ? 5 : 4, ...NTFY_OPEN }, true).catch(() => {});
   });
   writeSched(sched);
 }
