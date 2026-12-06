@@ -994,6 +994,14 @@ footer{border-top:0;padding-top:0}
 [data-mecha] :is(.hero-card,.panel){--bd:var(--lith)}
 [data-mecha] .alerts li{--bd:var(--c)}
 [data-mecha] .alerts li::before{background:linear-gradient(100deg,var(--t),transparent 62%),linear-gradient(180deg,#1A1A1A,#101010)}
+/* 2.99: l'avviso aperto dal tocco su una notifica: la cornice lampeggia e una passata di luce lo attraversa */
+[data-mecha] .alerts li.al-hit{animation:al-hit .8s ease-in-out 4}
+[data-mecha] .alerts li.al-hit::after{content:"";position:absolute;inset:2px;z-index:-1;pointer-events:none;
+  background:linear-gradient(100deg,transparent 35%,color-mix(in srgb,var(--c) 32%,transparent) 50%,transparent 65%) 0 0/250% 100% no-repeat;
+  animation:al-sweep 1.6s ease-in-out 2 both}
+@keyframes al-hit{50%{background:color-mix(in srgb,var(--c),#fff 40%)}}
+@keyframes al-sweep{from{background-position:120% 0}to{background-position:-120% 0}}
+@media (prefers-reduced-motion:reduce){[data-mecha] .alerts li.al-hit,[data-mecha] .alerts li.al-hit::after{animation:none}[data-mecha] .alerts li.al-hit{background:color-mix(in srgb,var(--c),#fff 25%)}}
 [data-mecha] .pv-col.low{--bd:var(--warn)}
 [data-mecha] :is(.hero-card,.panel)::after{content:"";position:absolute;top:9px;right:24px;width:54px;height:7px;pointer-events:none;
   background:repeating-linear-gradient(-45deg,var(--lith) 0 3px,transparent 3px 7px)}
@@ -2106,7 +2114,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.98"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "2.99"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -4400,6 +4408,7 @@ function render(m){
   $("tab-n").className = "tab-n" + (shown.some(a => a.sev === "prot") ? " prot" : "");
   drawMute(nAl);
   drawAlHist();
+  alFocus();
 
   drawHistory(data.history, nowOf(data));
   drawProd();
@@ -5906,7 +5915,9 @@ function ringNew(items){
 const NTFY = "https://ntfy.sh", NTFY_KEY = "mybattery.ntfy.v1", APP_URL = "https://giannipietroterzo-code.github.io/mybattery/";
 // 2.98: il tocco sulla notifica apre il guscio Android (link mybattery://, dalla 1.6), non Chrome; il tasto «Nel browser» apre la app del sito,
 // che funziona anche da fuori casa e su un telefono senza guscio (lì il tocco non trova nessuna app)
-const APP_LINK = "mybattery://apri", NTFY_OPEN = { click: APP_LINK, actions: [{ action: "view", label: "Nel browser", url: APP_URL, clear: true }] };
+// 2.99: con l'id dell'avviso il tocco apre la app su quell'avviso (guscio 1.7: ?avviso=, sito: #avviso=)
+const ntfyOpen = id => ({ click: "mybattery://apri" + (id ? "?avviso=" + encodeURIComponent(id) : ""),
+  actions: [{ action: "view", label: "Nel browser", url: APP_URL + (id ? "#avviso=" + encodeURIComponent(id) : ""), clear: true }] });
 const newTopic = () => "mybattery-" + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join("");
 const ntfyPub = (msg, keep) => fetch(NTFY + "/", { method: "POST", body: JSON.stringify(msg), keepalive: !!keep });
 const readSched = () => { try { return JSON.parse(localStorage.getItem(NTFY_KEY) || "{}") || {}; } catch (e) { return {}; } };
@@ -5958,7 +5969,7 @@ async function ntfyTest(urg){
     } catch (e) { toast("Scheda non raggiungibile"); }
     return;
   }
-  ntfyPub({ topic: S.ntfy, title: urg ? "Protezione · prova urgente" : "MyBattery · prova", tags: [urg ? "rotating_light" : "battery"], priority: urg ? 5 : 3, ...NTFY_OPEN,
+  ntfyPub({ topic: S.ntfy, title: urg ? "Protezione · prova urgente" : "MyBattery · prova", tags: [urg ? "rotating_light" : "battery"], priority: urg ? 5 : 3, ...ntfyOpen(),
     message: urg ? "Prova: le protezioni del BMS arrivano così, anche con gli avvisi silenziati." : "Prova: gli avvisi arriveranno così, anche con la app chiusa." })
     .then(r => toast(r.ok ? "Prova inviata" : "ntfy non risponde")).catch(() => toast("Nessuna rete"));
 }
@@ -5977,7 +5988,7 @@ function scheduleOnClose(){
     if (at < muteUntil) return;                                 // silenziati: questa salta
     sched[seq] = at;
     ntfyPub({ topic: S.ntfy, sequence_id: seq, delay: String(at), title: a.sev === "tip" ? "MyBattery · consiglio" : "MyBattery · previsione",
-      message: `${alWhen(a.at)} · ${a.who ? a.who + ": " : ""}${a.t}. ${a.d}`, tags: [a.sev === "tip" ? "bulb" : pvfc || a.id.startsWith("fccut") ? "warning" : "chart_with_downwards_trend"], priority: a.sev === "tip" ? 3 : pvfc || a.id.startsWith("fccut") ? 5 : 4, ...NTFY_OPEN }, true).catch(() => {});
+      message: `${alWhen(a.at)} · ${a.who ? a.who + ": " : ""}${a.t}. ${a.d}`, tags: [a.sev === "tip" ? "bulb" : pvfc || a.id.startsWith("fccut") ? "warning" : "chart_with_downwards_trend"], priority: a.sev === "tip" ? 3 : pvfc || a.id.startsWith("fccut") ? 5 : 4, ...ntfyOpen(a.id) }, true).catch(() => {});
   });
   writeSched(sched);
 }
@@ -7542,6 +7553,34 @@ function alVisible(items){
   if (ch) lsW(DISM_KEY, dism);
   return items.filter(a => { const d = dism[alKey(a)]; return !d || now - d.at > (a.sev === "prot" ? HOUR : 12 * HOUR) * 1000; });
 }
+/* 2.99: dal tocco su una notifica all'avviso. Il link porta l'id dell'avviso nella app (scheda 1.07: «o» + codice + chi; previsioni e consigli
+   della app: il loro id): il guscio 1.7 lo passa come #avviso=…, la app del sito lo riceve uguale dal tasto «Nel browser». Si va sulla
+   Dashboard, l'avviso nascosto col gesto torna, e si accende per qualche secondo; se intanto si è chiuso, lo dice. Solo coi dati veri, entro un minuto */
+let alWant = null;
+function alFromHash(){
+  const m = /^#avviso=([A-Za-z0-9_.:-]{1,48})$/.exec(location.hash); if (!m) return;
+  alWant = { id: m[1], at: Date.now() };
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  alFocus();
+}
+function alFocus(){
+  if (!alWant) return;
+  if (Date.now() - alWant.at > 60e3) { alWant = null; return; }
+  if (!data || !isReal()) return;                                  // la demo non ha gli avvisi della notifica: si aspetta la scheda
+  const id = alWant.id, base = id.replace(/-?\d+$/, "");           // stesso avviso con un altro giorno o un'altra batteria, se quello esatto non c'è
+  const a = alNow.find(x => alKey(x) === id) || (base.length > 2 ? alNow.find(x => alKey(x).startsWith(base)) : null);
+  if (a && dism[alKey(a)]) { delete dism[alKey(a)]; lsW(DISM_KEY, dism); render(mode); return; }   // il render ripassa di qui
+  alWant = null;
+  goPage(0, false);
+  if (!a) { toast("L'avviso della notifica si è già chiuso"); return; }
+  requestAnimationFrame(() => {
+    const li = $("alerts").querySelector(`li[data-k="${CSS.escape(alKey(a))}"]`); if (!li) return;
+    li.scrollIntoView({ block: "center", inline: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    li.classList.remove("al-hit"); void li.offsetWidth; li.classList.add("al-hit");
+    setTimeout(() => li.classList.remove("al-hit"), 3600);
+  });
+}
+addEventListener("hashchange", alFromHash); setTimeout(alFromHash, 0);   // anche aperta col link (#avviso=… dal tasto «Nel browser»)
 function dismiss(k){ const now = Date.now(); dism[k] = { at: now, seen: now }; lsW(DISM_KEY, dism); lsW(DISM_KEY + ".hint", 1); if (data) render(mode); }
 $("al-hid").addEventListener("click", e => { if (e.target.closest("#al-show")) { dism = {}; lsW(DISM_KEY, dism); if (data) render(mode); } });
 { // il gesto: solo orizzontale (lo scorrimento verticale resta della pagina); oltre un terzo della larghezza, o un colpo veloce, sparisce
