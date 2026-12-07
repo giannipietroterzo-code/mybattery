@@ -177,7 +177,7 @@ section{margin-top:26px}
 .alerts li.prot{--c:var(--alert);--t:var(--alert-tint)}
 .alerts li.mute{--c:var(--muted);--t:color-mix(in srgb,var(--muted) 14%,transparent)}
 .alerts li.fc{--c:var(--lith);--t:var(--lith-tint)}
-.alerts li.tip{--c:var(--good);--t:var(--good-tint)}
+.alerts li.tip,.alerts li.news{--c:var(--good);--t:var(--good-tint)}
 .alerts li{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .alerts li.drag{transition:none!important}
 .alerts li.out{transition:transform .22s ease-in,opacity .22s ease-in!important}
@@ -994,14 +994,19 @@ footer{border-top:0;padding-top:0}
 [data-mecha] :is(.hero-card,.panel){--bd:var(--lith)}
 [data-mecha] .alerts li{--bd:var(--c)}
 [data-mecha] .alerts li::before{background:linear-gradient(100deg,var(--t),transparent 62%),linear-gradient(180deg,#1A1A1A,#101010)}
-/* 2.99: l'avviso aperto dal tocco su una notifica: la cornice lampeggia e una passata di luce lo attraversa */
-[data-mecha] .alerts li.al-hit{animation:al-hit .8s ease-in-out 4}
-[data-mecha] .alerts li.al-hit::after{content:"";position:absolute;inset:2px;z-index:-1;pointer-events:none;
+/* 3.00: il punto aperto dal tocco su una notifica (avviso, gruppo, riquadro, grafico) si accende quattro volte. I riquadri con la cornice Mecha
+   la fanno lampeggiare, gli altri si illuminano; gli avvisi hanno in più una passata di luce. La animazione riparte dal punto giusto anche se
+   la pagina ridisegna il riquadro (navKeep: ritardo negativo) */
+.nav-hit{animation:nav-glow .8s ease-in-out 4}
+@keyframes nav-glow{50%{filter:brightness(1.35)}}
+[data-mecha] :is(.panel,.pv-col,.alerts li,.hero-card,.notice).nav-hit{animation:nav-frame .8s ease-in-out 4}
+@keyframes nav-frame{50%{background:color-mix(in srgb,var(--bd),#fff 45%)}}
+[data-mecha] .alerts li.nav-hit::after{content:"";position:absolute;inset:2px;z-index:-1;pointer-events:none;
   background:linear-gradient(100deg,transparent 35%,color-mix(in srgb,var(--c) 32%,transparent) 50%,transparent 65%) 0 0/250% 100% no-repeat;
-  animation:al-sweep 1.6s ease-in-out 2 both}
-@keyframes al-hit{50%{background:color-mix(in srgb,var(--c),#fff 40%)}}
+  animation:al-sweep 1.6s ease-in-out 2 both;animation-delay:inherit}
 @keyframes al-sweep{from{background-position:120% 0}to{background-position:-120% 0}}
-@media (prefers-reduced-motion:reduce){[data-mecha] .alerts li.al-hit,[data-mecha] .alerts li.al-hit::after{animation:none}[data-mecha] .alerts li.al-hit{background:color-mix(in srgb,var(--c),#fff 25%)}}
+@media (prefers-reduced-motion:reduce){.nav-hit,[data-mecha] :is(.panel,.pv-col,.alerts li,.hero-card,.notice).nav-hit,[data-mecha] .alerts li.nav-hit::after{animation:none}
+  .nav-hit{filter:brightness(1.25)}}
 [data-mecha] .pv-col.low{--bd:var(--warn)}
 [data-mecha] :is(.hero-card,.panel)::after{content:"";position:absolute;top:9px;right:24px;width:54px;height:7px;pointer-events:none;
   background:repeating-linear-gradient(-45deg,var(--lith) 0 3px,transparent 3px 7px)}
@@ -1979,8 +1984,8 @@ button.tdy-top{cursor:pointer}
       <div class="aov-tr" id="aou-tr"><input type="range" id="aou-in" min="25" max="95" step="5" aria-label="Carica della batteria più debole a cui riaccendere l'uscita dell'inverter"><i class="aov-now" id="aou-now" hidden></i></div>
       <div class="aov-sc" id="aou-sc"></div>
     </div>
-    <div class="ao-st"><span class="ao-n">03</span><span class="set-lbl">Avvisami prima che stacchi</span></div>
-    <fieldset class="seg" id="set-aowarn"><legend>Avviso prima dello spegnimento automatico</legend>
+    <div class="ao-st"><span class="ao-n">03</span><span class="set-lbl">Avvisami prima che stacchi e che riattacchi</span></div>
+    <fieldset class="seg" id="set-aowarn"><legend>Avviso prima dello stacco e del riattacco automatici</legend>
       <label><input type="radio" name="aoWarn" value="0"><span>mai</span></label>
       <label><input type="radio" name="aoWarn" value="15"><span>15 min</span></label>
       <label><input type="radio" name="aoWarn" value="30"><span>30 min</span></label>
@@ -2114,7 +2119,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "2.99"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "3.00"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -2152,6 +2157,10 @@ const MSG = {
     if (a && a.ew === 2 && fin(a.mvn)) return ["La scheda sta per staccare il solare", `Una cella${nm(a.mw) ? " della " + nm(a.mw) : ""} è a ${nf(a.mvn / 1000, 2)} V sotto carico: a 3,00 V la scheda spegne l'uscita dell'inverter e l'ATS porta la casa su Enel. Se vuoi restare sulle batterie, spegni i carichi più forti.`];
     if (a && a.ew === 1 && !old && m !== null && nm(a.wk)) return ["La scheda sta per staccare il solare", `La più debole è la ${nm(a.wk)}, ${alP(a.ws)}: al consumo degli ultimi 15 minuti arriva ${alP(a.soc)} tra circa ${dur(m / 60)}, e lì le sue celle cedono: la scheda spegne l'uscita dell'inverter e l'ATS porta la casa su Enel. Se vuoi restare sulle batterie, spegni qualche carico.`];
     return ["La scheda sta per staccare il solare", (m !== null ? `Al consumo degli ultimi 15 minuti le batterie arrivano ${fin(a.vs) ? `a ${nf(a.vs, 1)} V (circa ${ilP(a.soc)})` : alP(a.soc)} tra circa ${dur(m / 60)}: lì la scheda spegne l'uscita dell'inverter e l'ATS porta la casa su Enel.` : "Le batterie si avvicinano alla soglia dello spegnimento automatico.") + " Se vuoi restare sulle batterie, spegni qualche carico."]; },
+  AO_UP:       () => { const a = (data && data.ao) || {}, B = (data && data.batteries) || [], u = aoUpBoard(a), m = fin(a.ue) ? a.ue : null,
+      w = fin(a.uw) && B[a.uw] ? B[a.uw] : null, wn = w ? ` La più debole, la ${nameOf(w, a.uw)}, è al ${nf(Math.floor(w.soc), 0)}%.` : "";
+    return ["La scheda sta per riattaccare il solare", (m === null ? "Fra poco" : m < 2 ? "A momenti" : `Tra circa ${dur(m / 60)}`) + " la scheda riaccende l'uscita dell'inverter e la casa torna sulle batterie, se l'ATS la sceglie. " +
+      (u >= 100 ? "Le batterie arrivano tutte al 100% e ci restano un'ora." : `Col sole le batterie arrivano al ${Math.round(u || a.up || 0)}% scelto.`) + wn]; },
   CB_BACK:     ["Uscita dell'inverter riaccesa dalla scheda", "Le batterie si sono ricaricate col sole: la casa torna sulle batterie, se l'ATS la sceglie."],
   FULL_GRID:   () => { const c = data && data.cb; return ["Batterie piene e casa su Enel", "I pannelli non hanno dove mettere l'energia e la casa la paga a Enel. " +
     (c && c.ok === false ? "Lo Shelly non risponde: l'inverter è spento o in STOP, riaccendilo." : c && c.on === false ? "Lo Shelly è OFF: mettilo su ON dalla pagina Pannelli." : "Lo Shelly è ON ma l'ATS tiene la casa su Enel: guarda inverter e ATS.")]; },
@@ -2178,7 +2187,7 @@ const AL_ICON = {
   bell:  '<path d="M6 16.5V11a6 6 0 0 1 9.4-4.9M18 11v5.5l1.5 2h-15"/><path d="M10 21a2 2 0 0 0 4 0"/><path d="M3.5 3.5l17 17"/>',
   tip:   '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>'
 };
-const AL_TAG = { prot: "Protezione", alarm: "Attenzione", mute: "Offline", fc: "Previsione", tip: "Consiglio" };
+const AL_TAG = { prot: "Protezione", alarm: "Attenzione", mute: "Offline", fc: "Previsione", tip: "Consiglio", news: "In arrivo" };
 const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // una card di avviso; con "i" diventa toccabile e apre la scheda della batteria. at = quando è cominciato
 const alWhen = t => new Date(t * 1000).toLocaleDateString("it-IT", { day: "numeric", month: "short" }) + " · " + hm(t);
@@ -4408,7 +4417,7 @@ function render(m){
   $("tab-n").className = "tab-n" + (shown.some(a => a.sev === "prot") ? " prot" : "");
   drawMute(nAl);
   drawAlHist();
-  alFocus();
+  navFocus(); navKeep();
 
   drawHistory(data.history, nowOf(data));
   drawProd();
@@ -5719,6 +5728,8 @@ function openAlert([code, sev, who, at], bs, k, f){
   if (code === "LOW_SOC" && (isOpen("BANK_LOW") || isOpen("CB_AUTO") || isOpen("AO_SOON"))) return null;
   if (code === "BANK_LOW" && isOpen("CB_AUTO")) return null;
   if (code === "AO_SOON" && isOpen("BANK_LOW")) return null;
+  if (code === "CB_AUTO" && isOpen("AO_UP")) return null;   // 3.00: sta per riattaccare dice già tutto (il motivo dello stacco è nel diario)
+  if (code === "AO_UP") { const [t, d] = msg(code); return { id: "o" + code + who, sev: "news", who: "Solare", at, t, d }; }   // buona notizia, in verde: «In arrivo»
   if (code === "CB_AUTO") {   // non è una protezione del BMS: è la scheda che ha fatto quello che le hai chiesto. Col motivo vero e la riaccensione della scheda
     const a = data.ao || {}, u = aoUpBoard(a);
     const why = a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, a un passo dallo stacco` : a.why === "vera" ? `carica vera al ${nf(a.soc, 1)}%` : a.why === "soglia" && fin(a.vr) ? `a riposo ${nf(a.vr, 1)} V, sotto la soglia` : "batterie alla soglia";
@@ -5831,7 +5842,7 @@ function appAlerts(bs, k, f){
 // l'elenco di adesso: prima le protezioni, poi gli allarmi; a parità, il più recente
 function alertsNow(bs, k, f){
   // sempre dal più recente in alto (2.90, voluto dall'utente); il colore dice la gravità
-  const open = Array.isArray(data.open) ? data.open : localOpen(bs, k), rank = { prot: 0, alarm: 1, fc: 2, mute: 3, tip: 4 };
+  const open = Array.isArray(data.open) ? data.open : localOpen(bs, k), rank = { prot: 0, alarm: 1, news: 2, fc: 3, mute: 4, tip: 5 };
   const items = [...open.map(r => openAlert(r, bs, k, f)).filter(Boolean), ...appAlerts(bs, k, f)].sort((a, b) => (b.at || 0) - (a.at || 0) || rank[a.sev] - rank[b.sev]);
   alSinceKeep();
   return alNow = items;
@@ -5969,7 +5980,7 @@ async function ntfyTest(urg){
     } catch (e) { toast("Scheda non raggiungibile"); }
     return;
   }
-  ntfyPub({ topic: S.ntfy, title: urg ? "Protezione · prova urgente" : "MyBattery · prova", tags: [urg ? "rotating_light" : "battery"], priority: urg ? 5 : 3, ...ntfyOpen(),
+  ntfyPub({ topic: S.ntfy, title: urg ? "Protezione · prova urgente" : "MyBattery · prova", tags: [urg ? "rotating_light" : "battery"], priority: urg ? 5 : 3, ...ntfyOpen("go.ntfy"),
     message: urg ? "Prova: le protezioni del BMS arrivano così, anche con gli avvisi silenziati." : "Prova: gli avvisi arriveranno così, anche con la app chiusa." })
     .then(r => toast(r.ok ? "Prova inviata" : "ntfy non risponde")).catch(() => toast("Nessuna rete"));
 }
@@ -6551,7 +6562,7 @@ function drawPv(pv, k){
       : g.w < 5 ? (night ? "Notte" : PV_ST[g.state] && g.state !== "boost" ? PV_ST[g.state] : "Fermo") : PV_ST[g.state] || "In carica";
     const [num, unit] = off ? ["–", ""] : power(g.w).split(" ");
     const lit = Math.round(fill / 10), pvLed = !off && fin(g.v) && g.v >= 20 ? "g" : "", batLed = off ? "" : g.fault ? "r" : g.w < 5 ? "" : g.state === "float" ? "g" : "y";
-    return `<div class="pv-col ${st}${low ? " low" : ""}" style="--f:${(fill / 100).toFixed(2)}" role="button" tabindex="0" aria-label="${esc(pvName(g))}: ${cut ? "staccato" : off ? "non risponde" : power(g.w) + ", " + nf(fill, 0) + "% della potenza installata" + (low ? `, rende il ${nf(loss * 100, 0)}% meno ${fit ? "del solito" : "degli altri gruppi"}` : "")}. Tocca per le impostazioni dei regolatori">` +
+    return `<div class="pv-col ${st}${low ? " low" : ""}" data-addr="${esc(String(g.addr))}" style="--f:${(fill / 100).toFixed(2)}" role="button" tabindex="0" aria-label="${esc(pvName(g))}: ${cut ? "staccato" : off ? "non risponde" : power(g.w) + ", " + nf(fill, 0) + "% della potenza installata" + (low ? `, rende il ${nf(loss * 100, 0)}% meno ${fit ? "del solito" : "degli altri gruppi"}` : "")}. Tocca per le impostazioni dei regolatori">` +
       `<span class="pv-fin" aria-hidden="true"></span>` +
       `<span class="pv-n">${PV_ICON}<span>${esc(pvName(g))}</span></span>` +
       `<span class="pv-lcd"><span class="pv-w">${num}${off ? "" : `<small>${unit}</small>`}</span>` +
@@ -7553,34 +7564,96 @@ function alVisible(items){
   if (ch) lsW(DISM_KEY, dism);
   return items.filter(a => { const d = dism[alKey(a)]; return !d || now - d.at > (a.sev === "prot" ? HOUR : 12 * HOUR) * 1000; });
 }
-/* 2.99: dal tocco su una notifica all'avviso. Il link porta l'id dell'avviso nella app (scheda 1.07: «o» + codice + chi; previsioni e consigli
-   della app: il loro id): il guscio 1.7 lo passa come #avviso=…, la app del sito lo riceve uguale dal tasto «Nel browser». Si va sulla
-   Dashboard, l'avviso nascosto col gesto torna, e si accende per qualche secondo; se intanto si è chiuso, lo dice. Solo coi dati veri, entro un minuto */
-let alWant = null;
-function alFromHash(){
-  const m = /^#avviso=([A-Za-z0-9_.:-]{1,48})$/.exec(location.hash); if (!m) return;
-  alWant = { id: m[1], at: Date.now() };
-  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-  alFocus();
+/* 3.00: dal tocco su una notifica al punto giusto della app (2.99 portava solo all'avviso; voluto dall'utente: «la pagina giusta e la
+   posizione: gruppo, grafico, avviso»). Il link porta un id: quello dell'avviso (scheda 1.07: «o» + codice + chi; previsioni e consigli della
+   app: il loro id) o, per le notifiche della scheda senza avviso (1.08), «go.…». Il guscio 1.7 lo passa come #avviso=…, la app del sito lo
+   riceve uguale dal tasto «Nel browser». navOf dice dove: pagina e riquadro, la scheda di una batteria, un gruppo di pannelli, le impostazioni
+   dei regolatori, le Impostazioni; senza un posto suo resta l'avviso nella Dashboard. Coi dati veri e entro un minuto dal tocco */
+let navWant = null, navHit = null;
+const NAV_SOLAR = new Set(["AO_SOON", "AO_UP", "CB_AUTO", "CB_BACK", "BANK_LOW", "INV_RISK", "INV_NEAR", "INV_CUT"]);
+function navOf(id){
+  const o = /^o([A-Z_]+)(-?\d+)$/.exec(id);
+  if (o) {
+    const c = o[1], w = +o[2];
+    if (w >= 0 && w < 10) return { pg: 1, bat: w };                                    // una batteria: la sua scheda, con le celle
+    if (w >= 11 && w < 20) return { pg: 2, grp: (data.pv || [])[w - 11] };             // un regolatore: il suo gruppo
+    if (w === 21) return { pg: 5, el: "wnd-now" };
+    if (w === 22 || c === "CB_ERR" || c === "CB_HOT") return { pg: 6, el: "inv-dev" };
+    if (c === "HOUSE_SELF" || c === "FULL_GRID") return { pg: 2, el: "quadro-sec" };
+    if (c === "IDLE_DRAIN") return { pg: 6, el: "inv-now" };
+    if (c === "CELL_SPREAD") return { pg: 1, el: "cellh" };
+    if (c === "BAT_HOT" || c === "BAT_COLD") return { pg: 1, el: "cab" };
+    if (NAV_SOLAR.has(c)) return { pg: 0, el: "solar" };
+    return { pg: 0, al: true };
+  }
+  if (/^pvlow/.test(id)) return { pg: 2, grp: "low" };
+  if (/^pvdiode/.test(id)) return { pg: 2, el: "pvv-sec" };
+  if (/^pvfc/.test(id) || id === "go.voc") return { pg: 2, el: "vocw-box", self: true };   // il grafico della Voc all'alba, non tutto il riquadro dei gruppi
+  if (/^(fccut|fclow|fcmar|fcsun|fullday)/.test(id)) return { pg: 3, el: "fc" };
+  if (/^tip/.test(id) || id === "go.sun") return { pg: 7 };                            // la pagina Oggi dall'inizio: è tutta il riassunto della giornata
+  if (id === "invfc" || id === "go.cb") return { pg: 0, el: "solar" };
+  if (id === "go.pvset") return { pg: 2, pvset: true };
+  if (id === "go.brd") return { set: "brd" };
+  if (id === "go.ntfy") return { set: "set-ntfy" };
+  if (id === "cfgsync") return { set: "ao-lk" };
+  return { pg: 0, al: true };
 }
-function alFocus(){
-  if (!alWant) return;
-  if (Date.now() - alWant.at > 60e3) { alWant = null; return; }
+function navFromHash(){
+  const m = /^#avviso=([A-Za-z0-9_.:-]{1,48})$/.exec(location.hash); if (!m) return;
+  navWant = { id: m[1], at: Date.now() };
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  navFocus();
+}
+// il riquadro da accendere: dove sta (sel) e da dove scorrere; per un id di un elemento interno, il riquadro che lo contiene
+const navBox = id => { const e = $(id); return e ? e.closest(".panel, section, .pv-col") || e : null; };
+function navFocus(){
+  if (!navWant) return;
+  if (Date.now() - navWant.at > 60e3) { navWant = null; return; }
   if (!data || !isReal()) return;                                  // la demo non ha gli avvisi della notifica: si aspetta la scheda
-  const id = alWant.id, base = id.replace(/-?\d+$/, "");           // stesso avviso con un altro giorno o un'altra batteria, se quello esatto non c'è
-  const a = alNow.find(x => alKey(x) === id) || (base.length > 2 ? alNow.find(x => alKey(x).startsWith(base)) : null);
-  if (a && dism[alKey(a)]) { delete dism[alKey(a)]; lsW(DISM_KEY, dism); render(mode); return; }   // il render ripassa di qui
-  alWant = null;
-  goPage(0, false);
-  if (!a) { toast("L'avviso della notifica si è già chiuso"); return; }
+  const id = navWant.id, n = navOf(id);
+  let sel = null, box = null;
+  if (n.al) {                                                       // l'avviso nella Dashboard: quello esatto, o lo stesso con un altro giorno o un'altra batteria
+    const base = id.replace(/-?\d+$/, "");
+    const a = alNow.find(x => alKey(x) === id) || (base.length > 2 ? alNow.find(x => alKey(x).startsWith(base)) : null);
+    if (a && dism[alKey(a)]) { delete dism[alKey(a)]; lsW(DISM_KEY, dism); render(mode); return; }   // nascosto col gesto: torna, e il render ripassa di qui
+    if (!a) { navWant = null; goPage(0, false); toast("L'avviso della notifica si è già chiuso"); return; }
+    sel = `#alerts li[data-k="${CSS.escape(alKey(a))}"]`;
+  }
+  navWant = null; navHit = null;
+  document.querySelectorAll(".nav-hit").forEach(e => { e.classList.remove("nav-hit"); e.style.animationDelay = ""; });   // il punto di un tocco di prima si spegne
+  document.querySelectorAll("dialog[open]").forEach(d => d.close());
+  if (n.set) {                                                      // dentro le Impostazioni
+    $("open-set").click();
+    box = $(n.set); sel = box ? "#" + CSS.escape(n.set) : null;
+  } else {
+    goPage(n.pg, false);
+    if (n.bat !== undefined) { if ((data.batteries || [])[n.bat]) openBattery(n.bat); return; }
+    if (n.pvset) { const c = $("pv-cols").querySelector(".pv-col"); if (c) c.click(); return; }
+    if (n.grp === "low") sel = "#pv-cols .pv-col.low";
+    else if (n.grp) sel = `#pv-cols .pv-col[data-addr="${CSS.escape(String(n.grp.addr))}"]`;
+    if (sel && !document.querySelector(sel)) { sel = null; n.el = "pv-cols"; }          // il gruppo non c'è più fra quelli che rendono meno: tutti i gruppi
+    if (!n.el && !sel) $("pg-" + n.pg).scrollTo({ top: 0 });
+    else if (n.el && !sel) { box = n.self ? $(n.el) : navBox(n.el); sel = box ? (box.id ? "#" + CSS.escape(box.id) : null) : null; if (box && !sel) { box.id = "nav-" + n.el; sel = "#" + box.id; } }
+  }
+  if (!sel) return;
+  navHit = { sel, at: Date.now() };
   requestAnimationFrame(() => {
-    const li = $("alerts").querySelector(`li[data-k="${CSS.escape(alKey(a))}"]`); if (!li) return;
-    li.scrollIntoView({ block: "center", inline: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    li.classList.remove("al-hit"); void li.offsetWidth; li.classList.add("al-hit");
-    setTimeout(() => li.classList.remove("al-hit"), 3600);
+    const el = document.querySelector(sel); if (!el) return;
+    el.scrollIntoView({ block: "center", inline: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    navKeep();
   });
 }
-addEventListener("hashchange", alFromHash); setTimeout(alFromHash, 0);   // anche aperta col link (#avviso=… dal tasto «Nel browser»)
+// tiene acceso il punto per 3,2 s anche se intanto la pagina lo ridisegna: l'animazione riprende da dove era arrivata
+function navKeep(){
+  if (!navHit) return;
+  const t = Date.now() - navHit.at;
+  document.querySelectorAll(".nav-hit").forEach(e => { if (t > 3200 || !e.matches(navHit.sel)) { e.classList.remove("nav-hit"); e.style.animationDelay = ""; } });
+  if (t > 3200) { navHit = null; return; }
+  document.querySelectorAll(navHit.sel).forEach(e => { if (!e.classList.contains("nav-hit")) { e.style.animationDelay = -t + "ms"; e.classList.add("nav-hit"); } });
+  setTimeout(navKeep, 3300 - t);
+}
+function alFromHash(){ navFromHash(); }   // il guscio 1.7 controlla che la pagina abbia questo nome prima di passarle il link
+addEventListener("hashchange", navFromHash); setTimeout(navFromHash, 0);   // anche aperta col link (#avviso=… dal tasto «Nel browser»)
 function dismiss(k){ const now = Date.now(); dism[k] = { at: now, seen: now }; lsW(DISM_KEY, dism); lsW(DISM_KEY + ".hint", 1); if (data) render(mode); }
 $("al-hid").addEventListener("click", e => { if (e.target.closest("#al-show")) { dism = {}; lsW(DISM_KEY, dism); if (data) render(mode); } });
 { // il gesto: solo orizzontale (lo scorrimento verticale resta della pagina); oltre un terzo della larghezza, o un colpo veloce, sparisce
@@ -8027,7 +8100,7 @@ function fillAoNote(){
     const up = aoUpSet();
     li.push(up >= 100 ? `La riaccende, solo se l'ha spenta lei, quando col sole le batterie sono <b>tutte al 100%</b> da un'ora (il tempo in cui il BMS pareggia le celle). D'inverno possono volerci giorni: intanto la casa resta su Enel.${data && data.fw && parseFloat(data.fw) < .57 ? " <b>Serve il firmware 0.57: con quello di adesso non riaccende.</b>" : ""}`
       : up ? `La riaccende, solo se l'ha spenta lei, quando col sole anche la batteria più debole arriva al <b>${up}%</b> e caricano da 10 minuti.${up > S.aoUp ? ` <small>Hai scelto il ${S.aoUp}%, ma sotto la soglia più 3 non riaccende.</small>` : ""}` : "Non la riaccende: lo fai tu dal pulsante.");
-    li.push("Se la riaccendi tu prima, aspetta 3 ore prima di rispegnerla. A ogni manovra ti arriva una notifica" + (S.aoWarn ? `, e una ${S.aoWarn < 60 ? S.aoWarn + " minuti" : S.aoWarn / 60 + (S.aoWarn === 60 ? " ora" : " ore")} prima, stimata al consumo degli ultimi 15 minuti.` : "."));
+    li.push("Se la riaccendi tu prima, aspetta 3 ore prima di rispegnerla. A ogni manovra ti arriva una notifica" + (S.aoWarn ? `, e una ${(w => w < 60 ? w + " minuti" : w / 60 + (w === 60 ? " ora" : " ore"))(S.aoWarn)} prima: dello stacco, stimata al consumo degli ultimi 15 minuti; del riattacco, alla carica della più debole degli ultimi 15 minuti${data && data.fw && parseFloat(data.fw) < 1.08 ? " (dal firmware 1.08)" : ""}.` : "."));
     if (a && a.st === 3 && fin(a.at)) li.push(`<b>Adesso è spenta dalla scheda</b> (dal ${alWhen(a.at)}).`);
     if (!(data && data.cb)) li.push("<b>Serve lo Shelly collegato alla scheda (firmware 0.46).</b>");
   }
