@@ -494,6 +494,16 @@ dialog[open]{animation:sheet-up .28s ease-out}
 .ao-st .set-lbl{margin:0}
 .ao-n{font-size:.7rem;font-weight:800;letter-spacing:.1em;color:var(--sun);font-variant-numeric:tabular-nums}
 /* la scheda non ha le scelte di questo telefono (2.88) */
+.ao-save{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:8px 0 2px;padding:8px 12px;border-radius:10px;font-size:.82rem;
+  --c:var(--sun);background:color-mix(in srgb,var(--c) 10%,var(--bg));box-shadow:inset 3px 0 0 var(--c)}
+.ao-save.ok{--c:var(--good)}.ao-save.err{--c:var(--alert)}
+.ao-save b{display:flex;align-items:center;gap:7px;color:var(--c)}
+.ao-save b::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 7px var(--c)}
+.ao-save.go b::before{animation:aoSaveP 1s ease-in-out infinite}
+.ao-save span{color:var(--muted)}
+.ao-save .set-btn{margin:6px 0 2px;padding:6px 12px;font-size:.82rem}
+@keyframes aoSaveP{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.ao-save.go b::before{animation:none}}
 .ao-sync{margin:10px 0 4px;padding:11px 13px 12px;border-radius:12px;background:color-mix(in srgb,var(--sun) 12%,var(--bg));box-shadow:inset 3px 0 0 var(--sun);font-size:.86rem}
 .ao-sync b.t{display:flex;align-items:center;gap:7px;color:var(--sun);font-size:.9rem}
 .ao-sync b.t::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sun);box-shadow:0 0 8px var(--sun)}
@@ -1963,6 +1973,7 @@ button.tdy-top{cursor:pointer}
     <p class="set-note">Ogni quanto la pagina chiede i dati alla scheda. Non cambia la frequenza con cui la scheda interroga il BMS.</p>
 
     <h3 class="ao-h">Fin dove scendono le batterie<button type="button" class="ao-lock" id="ao-lock" aria-pressed="true" aria-controls="ao-lk"><svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><svg class="ul" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg><span id="ao-lock-t">Bloccate</span></button></h3>
+    <div class="ao-save" id="ao-save" role="status" aria-live="polite" hidden></div>
     <div class="ao-sync" id="ao-sync" role="status" hidden></div>
     <div class="ao-lk locked" id="ao-lk" inert>
     <div class="chk ao-sw" id="set-aochk"><label><input type="checkbox" name="aoOn" role="switch"><span><b>Stacca/Attacca il solare in automatico</b><small id="ao-chk-s"></small></span><i class="sw" aria-hidden="true"></i></label></div>
@@ -2119,7 +2130,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "3.01"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "3.02"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -2651,7 +2662,9 @@ function loadSettings(){
 }
 // auto = salvataggio fatto dalla app da sola (Voc imparata, resistenza del banco…): niente pop-up, e se non riesce si riprova più tardi
 function saveSettings(auto = false){ try { if (!auto) cfgSentAt = Date.now() / 1000; } catch (e) {} try { if (!fin(S.aoV)) S.aoV = aoVolt(); S.aoSoc = Math.round(clamp(ocvSoc(S.aoV), 5, 60)); } catch (e) {}   // la soglia in volt e la carica che le corrisponde (per l'avviso e la riaccensione), con la curva del firmware
-  try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} try { if (canWrite() && !cfgPulling) pushShared(auto); } catch (e) {} } // try: può servire prima che "mode" esista
+  try { if (!auto && !cfgPulling) pendMark(); } catch (e) {}   // try: prima che cfgPend esista
+  try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} try { if (canWrite() && !cfgPulling) pushShared(auto); } catch (e) {} // try: può servire prima che "mode" esista
+  try { drawAoSave(); } catch (e) {} }
 
 /* ---------- impostazioni condivise: con la scheda le tiene lei, così ogni telefono (e il display) vede le stesse ---------- */
 // restano del telefono solo aspetto (tema, colori, stile) e frequenza di aggiornamento
@@ -2707,6 +2720,37 @@ const sharedOf = () => ({ ...Object.fromEntries(SHARED.map(k => [k, S[k]])), aoB
    ne ha (cfgFull) o con firmware < 0.48. */
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v), jclone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
 let cfgBase = jclone(sharedOf()), cfgFull = false;
+/* le scelte fatte su questo telefono che la scheda non ha ancora (3.02, 08/12/2026: «avevo impostato di riaccendere al 100% ma la modifica non è
+   stata salvata»: il salvataggio non era partito o non era arrivato, e la lettura dopo delle impostazioni della scheda aveva rimesso il suo 20%
+   senza dire niente). Restano in memoria anche chiudendo la app, finché la scheda non ha quei valori: ogni lettura delle sue impostazioni le
+   rimette sopra e le rimanda da sola, un tentativo al minuto. Cadono dopo 24 ore, o se sulla scheda qualcuno cambia la stessa voce dopo (cfg_w). */
+const PKEY = "mybattery.cfgpend", PEND_SKIP = ["rem", "aoBack", "aoSoc"];   // aoBack e aoSoc si ricavano da aoUp e aoV
+const PEND_NAME = { aoOn: "stacco automatico", aoV: "soglia", aoUp: "riaccensione", aoWarn: "avviso prima" };
+let cfgPend = {}, cfgOkAt = 0, cfgErr = "", cfgFly = false;
+try { const p = JSON.parse(localStorage.getItem(PKEY) || "{}"); if (isObj(p)) cfgPend = p; } catch (e) {}
+const sameCfg = (a, b) => !cfgDiff({ x: a }, { x: b });
+function pendSave(){ try { if (Object.keys(cfgPend).length) localStorage.setItem(PKEY, JSON.stringify(cfgPend)); else localStorage.removeItem(PKEY); } catch (e) {} }
+function pendMark(){   // dopo una scelta fatta qui: le voci diverse da quelle che la scheda ha (cfgBase)
+  const now = sharedOf(), d = cfgDiff(cfgBase, now), t = Math.round(Date.now() / 1000);
+  Object.keys(d || {}).forEach(k => { if (!PEND_SKIP.includes(k)) cfgPend[k] = { v: jclone(now[k]), t }; });
+  cfgErr = ""; cfgOkAt = 0; pendSave();   // «Salvate» vale solo per l'invio di questa scelta
+}
+function pendDrop(b){   // la scheda ha (o si sa che ha) b: le voci uguali sono arrivate
+  Object.keys(cfgPend).forEach(k => { if (sameCfg(b[k], cfgPend[k].v)) delete cfgPend[k]; }); pendSave();
+}
+// impostazioni appena lette dalla scheda (b) e i suoi ultimi salvataggi (w = cfg_w): rimette sopra le scelte ancora in attesa; true = da rimandare
+function pendTake(b, w){
+  const now = Date.now() / 1000; let left = false;
+  Object.entries(cfgPend).forEach(([k, p]) => {
+    const later = Array.isArray(w) && w.some(x => Array.isArray(x) && x[0] > p.t + 5 && typeof x[5] === "string" && x[5].split(",").includes(k));
+    if (!isObj(p) || now - p.t > 86400 || sameCfg(b[k], p.v) || later) {
+      if (later && !sameCfg(b[k], p.v)) toast(`${PEND_NAME[k] ? PEND_NAME[k][0].toUpperCase() + PEND_NAME[k].slice(1) : "Un'impostazione"}: l'ha cambiata un altro telefono dopo di te`);
+      delete cfgPend[k]; return;
+    }
+    S[k] = jclone(p.v); left = true;
+  });
+  pendSave(); return left;
+}
 function cfgDiff(a, b){
   const o = {}; let n = 0;
   new Set([...Object.keys(a || {}), ...Object.keys(b || {})]).forEach(k => {
@@ -3700,24 +3744,37 @@ function drawFlow(k){
 $("q-chip") && $("q-chip").addEventListener("click", () => { goPage(2); setTimeout(() => $("quadro-sec").scrollIntoView({ behavior: "smooth", block: "start" }), 350); });
 let cfgAuto = true;                                   // il salvataggio in attesa è solo automatico: nessun pop-up
 function pushShared(auto = false){
+  if (cfgFly) { cfgAuto = cfgAuto && auto; cfgAgain = true; return; }   // un invio è in corso: si rifà appena finisce, con le voci di adesso
   clearTimeout(cfgPushT); cfgAuto = cfgAuto && auto;
-  cfgPushT = setTimeout(async () => {
-    const quiet = cfgAuto; cfgAuto = true;
-    try {
-      const rs = remSet;                                  // il canale cambia solo se l'ha chiesto questa app (firmware 0.23)
-      const now = jclone(sharedOf()); if (!rs) delete now.rem;
-      const base = cfgBase && !rs ? { ...cfgBase } : cfgBase; if (base && !rs) delete base.rem;
-      const patch = !cfgFull && cfgPatchOk() ? cfgDiff(base, now) : undefined;   // tutte solo a una scheda senza impostazioni o con firmware < 0.48
-      if (patch === null) { cfgPushT = 0; if (mode === "remote" && !quiet) toast("Impostazioni salvate sulla scheda"); return; }   // niente di diverso da quello che ha già
+  cfgPushT = setTimeout(cfgSend, 1500);
+}
+let cfgAgain = false;
+async function cfgSend(){
+  const quiet = cfgAuto; cfgAuto = true; cfgFly = true; cfgPushT = cfgPushT || -1; cfgAgain = false;
+  try { drawAoSave(); } catch (e) {}
+  try {
+    if (!canWrite()) throw new Error("questo telefono adesso non vede la scheda");
+    const rs = remSet;                                  // il canale cambia solo se l'ha chiesto questa app (firmware 0.23)
+    const now = jclone(sharedOf()); if (!rs) delete now.rem;
+    const base = cfgBase && !rs ? { ...cfgBase } : cfgBase; if (base && !rs) delete base.rem;
+    const patch = !cfgFull && cfgPatchOk() ? cfgDiff(base, now) : undefined;   // tutte solo a una scheda senza impostazioni o con firmware < 0.48
+    if (patch === null) { pendDrop(cfgBase); if (mode === "remote" && !quiet) toast("Impostazioni salvate sulla scheda"); }   // niente di diverso da quello che ha già
+    else {
       const j = await boardCfg({ ...(patch ? { app_set: patch } : { app: sharedOf() }), ...(rs ? { rem_set: true } : {}), ver: APP_VERSION });   // ver: la scheda annota chi ha scritto (0.49)   // i gruppi di pannelli sono in app (S.pv, S.names): la scheda li ricava da lì
-      if (j && j.ok) { cfgBase = patch ? cfgMerge(cfgBase, patch) : jclone(sharedOf()); cfgFull = false; if (rs) remSet = false; cfgAt = j.app_at; if (mode === "remote" && !quiet) toast("Impostazioni salvate sulla scheda"); }
-      cfgPushT = 0;
-    } catch (e) {
-      cfgPushT = 0;
-      if (quiet) { cfgPushT = setTimeout(() => { cfgPushT = 0; pushShared(true); }, 60e3); return; }   // automatico: si riprova tra un minuto, in silenzio
-      if (mode === "remote") toast("Impostazioni non salvate sulla scheda: " + e.message);
+      if (!j || !j.ok) throw new Error("la scheda non ha confermato");
+      cfgBase = patch ? cfgMerge(cfgBase, patch) : jclone(sharedOf()); cfgFull = false; if (rs) remSet = false; cfgAt = j.app_at;
+      const had = Object.keys(cfgPend).length > 0; pendDrop(now); cfgErr = ""; if (had && !Object.keys(cfgPend).length) cfgOkAt = Date.now() / 1000;
+      if (mode === "remote" && !quiet) toast("Impostazioni salvate sulla scheda");
     }
-  }, 1500);
+    cfgFly = false; cfgPushT = 0;
+  } catch (e) {
+    cfgFly = false; cfgPushT = 0;
+    const pend = Object.keys(cfgPend).length > 0; cfgErr = e.message || "scheda non raggiungibile";
+    if (quiet || pend) cfgPushT = setTimeout(() => { cfgPushT = 0; pushShared(true); }, 60e3);   // si riprova tra un minuto, in silenzio: le scelte in attesa restano scritte
+    if (!quiet && mode === "remote") toast("Non ancora sulla scheda: " + cfgErr + ". La rimando da sola.");
+  }
+  if (cfgAgain) pushShared(true);
+  try { drawAoSave(); } catch (e) {}
 }
 async function pullShared(){
   if (cfgPushT && !cfgAuto) return; // una modifica fatta qui dall'utente sta per partire: vince quella (una automatica no: si legge prima la scheda)
@@ -3735,7 +3792,10 @@ async function pullShared(){
     try { localStorage.setItem(SKEY, JSON.stringify(raw)); } catch (e) {}
     S = loadSettings(); cfgAt = j.app_at; cfgBase = jclone(sharedOf());   // la base è quello che si è letto, già controllato da loadSettings: niente rimandato per la sola forma
     if (!("aoUp" in j.app)) { delete cfgBase.aoUp; delete cfgBase.aoBack; if (canWrite()) pushShared(true); }   // tranne la riaccensione tradotta (2.86): la scheda deve avere aoUp
+    const re = pendTake(j.app, data && data.cfg_w);    // le scelte fatte qui che la scheda non ha ancora (3.02)
     cfgPulling = false;
+    if (re) saveSettings(true);
+    try { drawAoSave(); } catch (e) {}
     if (JSON.stringify(sharedOf()) === before) return;
     fc = null; fcAt = 0; fillSettings(); fillLoc();
     if (JSON.stringify(S.loc) !== loc0) { wx = null; if (S.loc) loadWx(true); else relearn(); } else relearn();
@@ -3829,6 +3889,8 @@ function remCfgTake(b){
   raw.rem = S.rem;
   try { localStorage.setItem(SKEY, JSON.stringify(raw)); } catch (e) {}
   S = loadSettings(); cfgBase = jclone(sharedOf());   // il pacchetto non porta il canale: quello è del telefono
+  if (pendTake(b.cfg, b.s && b.s.cfg_w)) saveSettings(true);   // le scelte fatte qui che la scheda non ha ancora (3.02)
+  try { drawAoSave(); } catch (e) {}
   if (JSON.stringify(sharedOf()) !== before && $("settings").open) { fillSettings(); fillLoc(); }
   if (S.loc && !wx) loadWx();                         // su un telefono nuovo la località arriva col primo pacchetto
 }
@@ -4403,7 +4465,7 @@ function render(m){
   drawWeather(k);
   drawFw();
   try { drawBoard(); } catch (e) { console.error(e); }
-  try { drawAoSync(); } catch (e) { console.error(e); }
+  try { drawAoSync(); drawAoSave(); } catch (e) { console.error(e); }
   try { updTick(); } catch (e) { console.error(e); }
 
   const lowSoc = fin(lim.low_soc) ? Math.max(lim.low_soc, 15) : 20;
@@ -5771,6 +5833,9 @@ function appAlerts(bs, k, f){
   // la scheda usa scelte diverse da quelle di questo telefono da più di 3 minuti (2.88)
   { const d = aoSync(); if (d && aoSyncSince && Date.now() / 1000 - aoSyncSince > 180) push({ id: "cfgsync", sev: "alarm", who: "Scheda",
     t: "La scheda non ha le tue scelte", d: d.map(x => `${x.t}: sulla scheda ${x.b}, qui ${x.m}`).join("; ") + ". Apri le Impostazioni per rimandarle o tenere quelle della scheda." }); }
+  { const ks = Object.keys(cfgPend), at = ks.length ? Math.min(...ks.map(k => cfgPend[k].t)) : 0;   // scelte fatte qui non ancora sulla scheda (3.02)
+    if (at && Date.now() / 1000 - at > 180) push({ id: "cfgpend", sev: "alarm", who: "Scheda", at, t: "Le tue scelte non sono sulla scheda",
+      d: `${pendText()}: scelte alle ${hm(at)}${cfgErr ? " (" + cfgErr + ")" : ""}. La app le rimanda da sola appena la scheda risponde; fino ad allora la scheda usa quelle di prima.` }); }
   // stacco probabile nelle prossime 6 ore, dai picchi imparati: solo con la casa sulle batterie, e se la scheda non lo vede già arrivare
   if (k.on && fin(k.v) && houseNow() && !(data.inv && data.inv.risk)) { const rk = riskFor(k, f, 1), P = solarPlan(k, f);
     // con l'automatico che stacca prima dell'inverter non serve: avvisa la scheda (AO_SOON) e lo dice «Batterie su solare»
@@ -8157,7 +8222,23 @@ function aoSync(){
     if (fin(a.up) && Math.round(a.up) !== Math.round(aoUpSet())) d.push({ k: "aoUp", t: "Riaccensione", b: upTxt(a.up), m: upTxt(aoUpSet()) });
     if (fin(a.warn) && a.warn !== S.aoWarn) d.push({ k: "aoWarn", t: "Avviso prima", b: a.warn ? a.warn + " min" : "mai", m: S.aoWarn ? S.aoWarn + " min" : "mai" });
   }
-  return d.length ? d : null;
+  const o = d.filter(x => !cfgPend[x.k]);
+  return o.length ? o : null;
+}
+/* la riga dell'invio (3.02): sotto il titolo dello stacco dice se le scelte fatte qui sono sulla scheda */
+function pendText(){ const ks = Object.keys(cfgPend); return ks.map(k => PEND_NAME[k]).filter(Boolean).concat(ks.some(k => !PEND_NAME[k]) ? ["altre impostazioni"] : []).join(", "); }
+function drawAoSave(){
+  const el = $("ao-save"); if (!el) return;
+  const ks = Object.keys(cfgPend), now = Date.now() / 1000;
+  let cls = "", h = "";
+  if (ks.length) {
+    const what = esc(pendText()), at = Math.min(...ks.map(k => cfgPend[k].t || now));
+    if (cfgFly || (cfgPushT > 0 && !cfgErr)) { cls = "go"; h = `<b>Invio alla scheda…</b><span>${what}</span>`; }
+    else { cls = "err"; h = `<b>Non ancora sulla scheda</b><span>${what}, scelta alle ${hm(at)}${cfgErr ? " · " + esc(cfgErr) : ""}. La rimando da sola appena risponde.</span>` +
+      (canWrite() ? `<button type="button" class="set-btn" data-pend="send">Rimanda adesso</button>` : ""); }
+  } else if (cfgOkAt && now - cfgOkAt < 90) { cls = "ok"; h = `<b>Salvate sulla scheda</b><span>alle ${hm(cfgOkAt)}</span>`; }
+  el.hidden = !cls; el.className = "ao-save " + cls;
+  if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
 }
 function drawAoSync(){
   const d = aoSync(), now = Date.now() / 1000;
@@ -8168,6 +8249,12 @@ function drawAoSync(){
   el.innerHTML = `<b class="t">La scheda non ha le tue scelte</b><ul>${d.map(x => `<li><span>${x.t}</span><em><s>scheda</s>${esc(x.b)} · <s>qui</s>${esc(x.m)}</em></li>`).join("")}</ul>` +
     `<div class="row"><button type="button" class="set-btn pri" data-sync="send">Rimanda alla scheda</button><button type="button" class="set-btn" data-sync="take">Tieni quelle della scheda</button></div>`;
 }
+$("ao-save").addEventListener("click", e => {
+  if (!e.target.closest("[data-pend]")) return;
+  cfgErr = ""; if (cfgPushT > 0) clearTimeout(cfgPushT); cfgPushT = 0;
+  Object.keys(cfgPend).forEach(k => { if (cfgBase) delete cfgBase[k]; if (k === "aoUp" && cfgBase) delete cfgBase.aoBack; });   // si mandano di sicuro
+  cfgAuto = false; cfgSend();
+});
 $("ao-sync").addEventListener("click", e => {
   const b = e.target.closest("[data-sync]"), d = aoSync(), a = data && data.ao; if (!b || !d || !a) return;
   if (b.dataset.sync === "send") {   // si tolgono dalla base le voci diverse: il prossimo salvataggio le manda di sicuro
@@ -8407,7 +8494,10 @@ $("set-ntfy").addEventListener("click", e => {
   else if (b.id === "ntfy-test" || b.id === "ntfy-urg") ntfyTest(b.id === "ntfy-urg");
   else if (b.id === "ntfy-copy") copyText("ntfy.sh/" + S.ntfy).then(() => toast("Canale copiato")).catch(() => toast("Copia non riuscita: tieni premuto sul canale"));
 });
-document.addEventListener("visibilitychange", () => { if (document.hidden) scheduleOnClose(); else cancelScheduled(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && cfgPushT > 0 && !cfgFly && canWrite()) { clearTimeout(cfgPushT); cfgSend(); }   // la scelta appena fatta parte subito (3.02)
+  if (document.hidden) scheduleOnClose(); else { cancelScheduled(); if (Object.keys(cfgPend).length && !cfgPushT && canWrite()) pushShared(true); }
+});
 $("settings").addEventListener("change", e => {
   const t = e.target;
   if (t.type === "checkbox" && AL_BOOL.includes(t.name)) { S[t.name] = t.checked; saveSettings(); fillAoNote(); nightMemo = {}; fc = null; fcAt = 0; if (data) render(mode); return; }
