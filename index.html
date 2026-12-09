@@ -114,7 +114,13 @@ body{height:100%;overflow:hidden}
 .ch-row small .up{color:var(--warn);font-weight:600}.ch-row small .dn{color:var(--good);font-weight:600}
 #cellh h3{margin:22px 2px 4px;font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}#cellh .note{margin:0 2px 10px;font-size:.8rem;color:var(--muted)}
 #cellh .lim-g{margin:6px 2px 10px}#cellh .lim-n b{color:var(--ink);font-weight:600}#cellh .lim-n .lim-w{color:var(--warn)}
-.pv-tab small.ok{color:var(--good);font-weight:600}.pv-tab small.near{color:var(--warn);font-weight:600}
+.pv-tab small.ok{color:var(--good);font-weight:600}
+.bt-say{margin:4px 0 10px;padding:10px 14px;border-radius:0 14px 14px 0;background:var(--surface);border-left:3px solid var(--sun);font-size:.85rem;line-height:1.45}
+.bt-say p{margin:0}.bt-say p+p{margin-top:6px}.bt-say b{color:var(--ink);font-weight:600}
+.bt-say .bt-tip{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--ink)}
+.bt-tab b{font-weight:700}.bt-tab td b[class^="bt-"]{font-family:var(--body);font-size:.8rem}
+.bt-say .bt-h{display:block;font-size:.92rem;margin-bottom:2px}.bt-say b.bt-h.bt-ok{color:var(--good)}.bt-say b.bt-h.bt-slow{color:var(--sun)}.bt-say b.bt-h.bt-bad{color:var(--warn)}
+.bt-ok{color:var(--good)}.bt-slow{color:var(--sun)}.bt-bad{color:var(--warn)}.bt-wait{color:var(--muted)}.pv-tab small.near{color:var(--warn);font-weight:600}
 .vocw-empty{margin:0 2px;padding:14px;border-radius:16px;background:var(--surface);font-size:.85rem;color:var(--muted)}
 .pv-tab{width:100%;border-collapse:collapse;border-radius:16px;overflow:hidden;background:var(--surface);font-size:.85rem}
 .pv-tab th,.pv-tab td{padding:9px 12px;text-align:right;white-space:nowrap}
@@ -2130,7 +2136,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "3.02"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "3.03"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -3907,6 +3913,7 @@ async function remApply(b, fresh){
   remCfgTake(b);
   if (b.voc && !(fin(b.t) && b.t < remCmdAt)) vocTake(b.voc);
   if (Array.isArray(b.full)) fullTake(b.full);   // l'archivio dei pieni (firmware 0.78)
+  if (Array.isArray(b.bald)) baldTake(b.bald);   // il bilanciamento giorno per giorno (firmware 1.10)
   if (Array.isArray(b.pvbak)) pvbakTake(b.pvbak);   // le copie delle impostazioni dei regolatori (firmware 0.90)
   if (Array.isArray(b.wpk)) wpkTake(b.wpk);   // il picco della pala per quarto d'ora (firmware 0.63)
   if (b.pvv && Array.isArray(b.pvv.v)) pvvTake(b.pvv);   // i volt dei pannelli della giornata (firmware 1.03)
@@ -6785,7 +6792,7 @@ function fullTake(rows){ if (!Array.isArray(rows)) return; FULLS = rows.filter(f
 async function fullPull(){
   if (fullBusy || mode !== "live" || !data || !("full_at" in data) || data.full_at === fullSeen) return;
   fullBusy = true;
-  try { const j = await (await bFetch("/api/full", { cache: "no-store" })).json(); fullSeen = data.full_at; fullTake(j.rows); drawCellH(); } catch (e) {}
+  try { const j = await (await bFetch("/api/full", { cache: "no-store" })).json(); fullSeen = data.full_at; fullTake(j.rows); if (Array.isArray(j.bald)) baldTake(j.bald); drawCellH(); } catch (e) {}
   fullBusy = false;
 }
 function demoFulls(){
@@ -6843,11 +6850,103 @@ function balBox(bs){
     `Il BMS dice quali celle bilanciano ma non misura la corrente: gli Ah tolti sono il tempo per <b>${S.balMa || 100} mA</b> (si cambia in Impostazioni → Allarmi), una stima: a quella corrente un'ora di bilanciamento toglie ${nf((S.balMa || 100) / 1000, 2)} Ah a una cella da 200. ` +
     (any ? "" : `Finora nessuna cella ha bilanciato.`) + `</p>`;
 }
+/* il bilanciamento pieno dopo pieno (3.03, voluto dall'utente il 09/12/2026, con un commento). Il BMS non dice con quanta corrente bilancia:
+   si misura l'effetto. Per ogni batteria lo scarto fra la cella più alta e la più bassa in cima alla carica (l'archivio dei pieni) contro le ore
+   di bilanciamento della cella che ha bilanciato di più fino a quel pieno. Le ore: il totale della scheda (bal_s, da bal_from) meno i giorni del
+   diario (firmware 1.10, "bald": [giorno, [s], [cella], [n]], giorno = (anno − 1900) × 400 + giorno dell'anno) dal giorno del pieno in poi, meno oggi.
+   Un pieno prima del diario e dopo il primo giorno di conto non ha ore note (si sa solo il totale): resta fuori dal passo, non dalla tabella.
+   Il passo è mV di scarto tolti per ora di bilanciamento (retta sui pieni con le ore note); da lì quante ore servono per scendere sotto BT_OK
+   e, con le ore che di solito dà un pieno, quanti pieni. */
+const BALD_KEY = "mybattery.bald", BT_OK = 50;
+let BALD = null;
+const baldOk = r => Array.isArray(r) && r.length >= 4 && fin(r[0]) && Array.isArray(r[1]) && Array.isArray(r[2]);
+function baldTake(rows){ if (!Array.isArray(rows)) return; BALD = rows.filter(baldOk).sort((a, b) => a[0] - b[0]); lsSet(BALD_KEY, BALD); }
+const dayShort = t => new Date(t * 1000).toLocaleDateString("it-IT", { day: "numeric", month: "numeric" });
+const romeDayK = t => { const d = new Date(t * 1000), y = d.getFullYear(); return (y - 1900) * 400 + Math.round((Date.UTC(y, d.getMonth(), d.getDate()) - Date.UTC(y, 0, 1)) / 864e5); };
+function demoBald(){
+  const m0 = midnight(Date.now() / 1000);
+  return [9, 8, 7, 6, 5, 4, 3, 2, 1].map(d => { const t = dayAdd(m0, -d) + 12 * HOUR, on = [11, 9, 6, 4, 2].includes(d);
+    return [romeDayK(t), [0, 1, 2, 3, 4].map(a => on ? [5400, 1800, 7200, 4800, 900][a] : 0), [0, 1, 2, 3, 4].map(a => on ? (a * 5 + 2) % 16 + 1 : 0), [0, 1, 2, 3, 4].map(() => on ? 2 : 0)]; });
+}
+const baldRows = () => !isReal() ? demoBald() : BALD || (BALD = (lsGet(BALD_KEY) || []).filter(baldOk));
+// secondi di bilanciamento della batteria a prima del giorno del pieno t (null se non si sa)
+function balCum(a, t){
+  const b = data && (data.batteries || [])[a]; if (!b || !Array.isArray(b.bal_s) || !data.bal_from) return null;
+  const k = romeDayK(t), k0 = romeDayK(data.bal_from), today = romeDayK(nowOf(data)), rows = baldRows();
+  if (k < k0 || k > today) return null;
+  if (k === k0) return 0;
+  if (k < (rows.length ? rows[0][0] : today)) return null;
+  const tot = Math.max(0, ...b.bal_s), tod = Math.max(0, ...(b.bal_d || []));
+  return Math.max(0, tot - tod - rows.filter(r => r[0] >= k).reduce((x, r) => x + (r[1][a] || 0), 0));
+}
+function balTrend(a, fulls){
+  const sp = r => { const c = r[3][a]; return c && c[0] > 0 ? c[0] - c[1] : null; };
+  const all = fulls.filter(r => sp(r) !== null); if (!all.length) return null;
+  const last = all[all.length - 1], lows = all.slice(-3).map(r => r[3][a][3]);
+  const pts = all.map(r => { const h = balCum(a, r[0]); return h === null ? null : { t: r[0], sp: sp(r), h: h / 3600, v: r[2] / 100 }; }).filter(Boolean);
+  const o = { S: sp(last), at: last[0], lo: lows.length >= 3 && lows.every(x => x === lows[0]) ? lows[0] : 0, pts, rate: null, dh: 0, perFull: null, need: null };
+  if (pts.length >= 2) {
+    const f = pts[0], l = pts[pts.length - 1]; o.dh = l.h - f.h; o.from = f;
+    if (o.dh >= 1) {
+      const n = pts.length, mx = pts.reduce((x, p) => x + p.h, 0) / n, my = pts.reduce((x, p) => x + p.sp, 0) / n,
+        sxx = pts.reduce((x, p) => x + (p.h - mx) ** 2, 0), sxy = pts.reduce((x, p) => x + (p.h - mx) * (p.sp - my), 0);
+      o.rate = sxx > 0 ? -sxy / sxx : (f.sp - l.sp) / o.dh;
+      const steps = new Set(all.filter(r => r[0] > f.t && r[0] <= l.t).map(r => romeDayK(r[0]))).size; o.perFull = steps > 0 ? o.dh / steps : null;   // i pieni nel mezzo contano anche senza ore note
+      if (o.rate > .05 && o.S > BT_OK) o.need = (o.S - BT_OK) / o.rate;
+      o.dv = Math.abs(l.v - f.v);
+    }
+  }
+  // lo scarto in cima si legge al millivolt ma cambia di ±10 mV da un pieno all'altro anche da solo: sotto quella differenza non si giudica
+  const d = o.from ? o.from.sp - o.S : 0, V = (k, w) => { o.k = k; o.w = w; };
+  if (o.S <= BT_OK) V("ok", "A posto");
+  else if (!o.from || o.dh < 1) V("wait", "Da vedere");
+  else if (d <= -10) o.dh >= 3 ? V("bad", "Si allarga") : V("wait", "Da vedere");
+  else if (d < 10) o.S <= BT_OK + 20 ? V("ok", "Quasi a posto") : o.dh >= 5 ? V("bad", "Ferma") : V("wait", "Da vedere");
+  else { o.fulls = o.need && o.perFull ? Math.ceil(o.need / o.perFull) : null; (o.fulls !== null ? o.fulls <= 3 : o.need <= 10) ? V("ok", "Si chiude") : V("slow", "Lenta"); }
+  if (o.k !== "ok" && o.k !== "slow") o.need = null;
+  return o;
+}
+const andList = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " e " + a[a.length - 1];
+function balBy(bs){
+  const rows = fullRows().filter(r => !data.bal_from || r[0] >= midnight(data.bal_from)), now = nowOf(data), allF = fullRows();
+  const L = bs.map((b, a) => { const tr = balTrend(a, rows); return tr ? { ...tr, name: esc(nameOf(b, a)), a } : null; }).filter(Boolean);
+  const lastF = allF.length ? allF[allF.length - 1][0] : null, age = lastF ? (now - lastF) / 86400 : null;
+  if (!isReal() ? false : !data.bal_from || !bs.some(b => Array.isArray(b.bal_s))) return `<h3>Bilanciamento, pieno dopo pieno</h3><p class="vocw-empty">Arriva col firmware 0.82: la scheda conta le ore di bilanciamento di ogni cella.</p>`;
+  if (!L.length) return `<h3>Bilanciamento, pieno dopo pieno</h3><p class="vocw-empty">Si riempie dal prossimo pieno: la scheda conta le ore di bilanciamento da ${balFrom()} e le mette accanto allo scarto delle celle in cima alla carica.</p>`;
+  const say = [], V = x => nf(x, x < 1 ? 2 : 1), H = h => h < 1 ? `${Math.round(h * 60)} minuti` : `${nf(h, h < 10 ? 1 : 0)} ore`;
+  if (age !== null && age > 7) say.push(`<b>Ultimo pieno ${nf(age, 0)} giorni fa.</b> Senza pieni il bilanciamento è fermo: i BMS lavorano solo con le celle sopra la soglia di avvio, cioè con le batterie quasi a 55 V.`);
+  const by = (...w) => L.filter(x => w.includes(x.w));
+  const ok = by("A posto"), near = by("Quasi a posto"), closing = by("Si chiude"), slow = by("Lenta"), bad = by("Si allarga", "Ferma"), wait = by("Da vedere");
+  const fine = [...ok, ...near, ...closing], good = fine.length === L.length;
+  const nm = a => andList(a.map(x => x.name)), head = good ? ["Il bilanciatore del BMS basta per tutte."] : [
+    fine.length && `Il bilanciatore del BMS basta per ${fine.length === 1 ? fine[0].name : `${fine.length} batterie su ${L.length}`}.`,
+    slow.length && `${fine.length ? "È lento" : "Il bilanciatore del BMS è lento"} su ${nm(slow)}.`,
+    bad.length && `${fine.length || slow.length ? "Non ce la fa" : "Il bilanciatore del BMS non ce la fa"} su ${nm(bad)}.`,
+    wait.length && (fine.length || slow.length || bad.length ? `Per ${wait.length === L.length - fine.length ? "le altre" : nm(wait)} serve un altro pieno.` : "Per giudicare il bilanciatore serve un altro pieno.")].filter(Boolean);
+  say.unshift(`<b class="bt-h bt-${good ? "ok" : bad.length ? "bad" : slow.length ? "slow" : "wait"}">${head.join(" ")}</b>`);
+  const pf = x => x.fulls ? `circa <b>${x.fulls < 2 ? "un altro pieno" : x.fulls + " pieni"}</b> come gli ultimi` : `circa <b>${H(x.need)}</b> di bilanciamento`;
+  closing.forEach(x => say.push(`<b>${x.name}</b> si chiude: ${x.from.sp} → ${x.S} mV, sotto ${BT_OK} in ${pf(x)}.`));
+  slow.forEach(x => say.push(`<b>${x.name}</b> si chiude piano: ${x.from.sp} → ${x.S} mV in ${H(x.dh)} di bilanciamento; per scendere sotto ${BT_OK} mV servono ${pf(x)}.`));
+  bad.forEach(x => say.push(`<b>${x.name}</b> ${x.w === "Si allarga" ? "si allarga" : "non scende"}: ${x.from.sp} → ${x.S} mV dopo ${H(x.dh)} di bilanciamento.`));
+  const lo = L.filter(x => x.lo && x.S > BT_OK + 20);
+  if (lo.length) say.push(`Sempre la stessa cella in fondo: ${andList(lo.map(x => `la ${x.lo} nella ${x.name}`))}. Resta${lo.length === 1 ? "" : "no"} indietro, e il BMS può solo scaricare piano le altre.`);
+  const help = [...bad.filter(x => x.S > BT_OK + 20), ...slow.filter(x => x.need > 150 || x.fulls > 8)];
+  const tip = help.length ? `<b>Il mio consiglio:</b> d'inverno così non ${help.length === 1 ? "si sistema" : "si sistemano"}. Serve un aiuto a parte su ${andList(help.map(x => x.name))}: un bilanciatore attivo da 1–2 A, o una carica ${help.length === 1 ? "della batteria" : "di ognuna"} da sola fino a 3,50 V per cella. Intanto ogni ora sopra 55 V conta: nelle giornate di sole, casa su Enel.`
+    : slow.length ? `<b>Il mio consiglio:</b> più ore sopra 55 V accorciano i tempi: nelle giornate di sole, casa su Enel e batterie in boost.` : "";
+  if (L.some(x => x.dv > .3)) say.push(`I pieni confrontati sono arrivati a tensioni diverse: lo scarto in cima cresce con la tensione, quindi il confronto è meno sicuro.`);
+  const tab = `<table class="pv-tab bt-tab"><thead><tr><th>Batteria</th><th>Scarto in cima</th><th>Bilanciato</th><th>Giudizio</th></tr></thead><tbody>` +
+    L.map(x => { const f = x.from || x.pts[0];
+      return `<tr><td>${x.name}</td><td>${f && f.t !== x.at ? `${f.sp} → ` : ""}<b>${x.S}</b> mV<small>${f && f.t !== x.at ? `${dayShort(f.t)} → ${dayShort(x.at)}` : dayShort(x.at)}</small></td>` +
+        `<td>${x.dh >= 1 / 60 ? H(x.dh).replace(" ore", " h").replace(" minuti", " min") : "–"}<small>${x.rate !== null ? `${x.rate >= 0 ? "−" : "+"}${V(Math.abs(x.rate))} mV/h` : "fra i pieni"}</small></td>` +
+        `<td><b class="bt-${x.k}">${x.w}</b><small>${x.need ? x.fulls ? `~${x.fulls} ${x.fulls < 2 ? "pieno" : "pieni"} ancora` : `~${H(x.need).replace(" ore", " h")} ancora` : x.k === "ok" ? "" : x.k === "wait" ? "un altro pieno" : x.S > BT_OK + 20 ? "serve aiuto" : ""}</small></td></tr>`; }).join("") + `</tbody></table>`;
+  return `<h3>Bilanciamento, pieno dopo pieno</h3><div class="bt-say">${say.map(t => `<p>${t}</p>`).join("")}${tip ? `<p class="bt-tip">${tip}</p>` : ""}</div>${tab}` +
+    `<p class="note lim-n">Il BMS non dice con quanta corrente bilancia: qui se ne vede l'effetto. Lo scarto è quello fra la cella più alta e la più bassa in cima alla carica; le ore sono quelle della cella che ha bilanciato di più, contate dalla scheda da ${balFrom()}.</p>`;
+}
 function drawCellH(){
   const box = $("cellh"); if (!box || !data) return;
   fullPull(); pvbakPull();
   const bs = data.batteries || [], all = fullRows(), rows = all.slice(-12);
-  if (!rows.length) { box.innerHTML = limBox(bs, null) + balBox(bs) + `<p class="vocw-empty">${isReal() && !("full_at" in data) ? "Arriva col firmware 0.78: a ogni pieno la scheda segna quanto sono lontane le celle di ogni batteria." : "Si riempie al prossimo pieno: la scheda segna quanto sono lontane le celle di ogni batteria in cima alla carica, e qui si vede se col tempo si avvicinano."}</p>`; return; }
+  if (!rows.length) { box.innerHTML = balBy(bs) + limBox(bs, null) + balBox(bs) + `<p class="vocw-empty">${isReal() && !("full_at" in data) ? "Arriva col firmware 0.78: a ogni pieno la scheda segna quanto sono lontane le celle di ogni batteria." : "Si riempie al prossimo pieno: la scheda segna quanto sono lontane le celle di ogni batteria in cima alla carica, e qui si vede se col tempo si avvicinano."}</p>`; return; }
   const last = rows[rows.length - 1], lim = S.alDiff || 80, sprd = (r, a) => r[3][a] && r[3][a][0] > 0 ? r[3][a][0] - r[3][a][1] : null;
   const top = Math.max(lim * 1.3, ...rows.flatMap(r => r[3].map((c, a) => sprd(r, a) || 0))), bw = 112 / 12;
   const dur = last[1] >= 60 ? `${Math.floor(last[1] / 60)} h ${String(last[1] % 60).padStart(2, "0")}` : `${last[1]} minuti`;
@@ -6868,7 +6967,7 @@ function drawCellH(){
     : `<p class="vocw-empty">Si misura alla prima scarica profonda dopo un pieno: quando le batterie restano ferme un'ora sotto 51,2 V (di solito dopo uno spegnimento automatico) la tensione dice quanta carica è rimasta, e da lì esce la capacità vera di ognuna.</p>`;
   box.innerHTML = `<p class="note">Quanto sono lontane la cella più alta e la più bassa di ogni batteria in cima alla carica, pieno dopo pieno: una barretta per pieno, la più a destra è l'ultimo. ` +
     `La linea è la soglia di avviso (${lim} mV). Ultimo pieno: ${vDay(last[0])} alle ${hm(last[0])}, ${dur} sopra 55 V, fino a ${nf(last[2] / 100, 2)} V.</p>` +
-    `<div class="ch-list">${list}</div>${limBox(bs, last)}${balBox(bs)}<h3>Capacità vera</h3>${capH}`;
+    `<div class="ch-list">${list}</div>${balBy(bs)}${limBox(bs, last)}${balBox(bs)}<h3>Capacità vera</h3>${capH}`;
 }
 
 function drawCabinet(bs, lowSoc){
