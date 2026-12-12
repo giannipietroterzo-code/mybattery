@@ -497,6 +497,12 @@ dialog[open]{animation:sheet-up .28s ease-out}
 .ao-sw input:checked~.sw::after{transform:translateX(20px);background:#151515}
 .ao-sw input:focus-visible~.sw{outline:3px solid var(--sun);outline-offset:2px}
 .ao-st{display:flex;align-items:baseline;gap:8px;margin-top:16px}
+.ao-mini{display:block;margin:12px 0 0;font-size:.78rem}
+.ao-plan{--c:var(--lith);--ch:10px;--cb:1px;margin:8px 0 0;padding:10px 12px 11px 14px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:inset 3px 0 0 var(--c);background:var(--bg);font-size:.84rem;color:var(--muted)}
+.ao-plan.go{--c:var(--good)}.ao-plan.wait{--c:var(--sun)}.ao-plan.no{--c:var(--muted)}
+.ao-plan b.t{display:flex;align-items:center;gap:7px;margin-bottom:3px;color:var(--c);font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.ao-plan b.t::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 7px var(--c)}
+.ao-plan b{color:var(--ink);font-weight:600}.ao-plan small{display:block;margin-top:5px;font-size:.76rem}
 .ao-st .set-lbl{margin:0}
 .ao-n{font-size:.7rem;font-weight:800;letter-spacing:.1em;color:var(--sun);font-variant-numeric:tabular-nums}
 /* la scheda non ha le scelte di questo telefono (2.88) */
@@ -520,7 +526,12 @@ dialog[open]{animation:sheet-up .28s ease-out}
 .ao-sync li em s{color:var(--muted);text-decoration:none;margin-right:4px}
 .ao-sync .row{display:flex;gap:8px;flex-wrap:wrap}
 .ao-sync .set-btn{margin-top:9px;padding:7px 12px;font-size:.84rem}
-#ao-sub[hidden]{display:none}
+#ao-sub[hidden],#ao-sub3[hidden],#ao-autob[hidden]{display:none}
+.ao-man{transition:opacity .25s,filter .25s}
+.ao-man.dim{opacity:.34;filter:saturate(.2)}
+.ao-man.dim,.ao-man.dim *{pointer-events:none}
+.ao-dim-n{margin:14px 0 0;padding:9px 12px;border-left:3px solid var(--muted);background:var(--bg);font-size:.8rem;color:var(--muted)}
+.ao-dim-n b{color:var(--ink);font-weight:600}
 /* il cursore della soglia in volt dello spegnimento automatico (1.99): rosso fino allo stacco, giallo fino alla soglia, verde = le batterie adesso a riposo.
    Le posizioni sono calc(13px + (100% - 26px) × f): il centro del cursore nativo non arriva ai bordi */
 .aov{margin:6px 0 0;padding:12px 14px 6px;border-radius:11px;background:var(--bg)}
@@ -897,6 +908,20 @@ section h2{font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:
 .ps-3 span small{display:block;font-weight:500;font-size:.66rem;color:var(--muted);max-width:5.2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ps-3 span.odd{color:var(--warn)}.ps-3 span.odd small{color:var(--warn)}
 .ps-foot{margin:14px 0 0;font-size:.78rem;color:var(--muted)}
+.sb-list{display:grid;gap:8px;margin:12px 0 0}
+.sb-row{display:flex;align-items:center;gap:11px;padding:9px 10px 9px 12px;border:1px solid var(--line);background:var(--surface)}
+.sb-row>i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--muted);opacity:.45}
+.sb-row.on{border-color:color-mix(in srgb,var(--good) 55%,transparent)}.sb-row.on>i{background:var(--good);box-shadow:0 0 8px var(--good);opacity:1}
+.sb-row.arm{border-color:var(--warn)}
+.sb-row>span{flex:1;min-width:0;font-size:.92rem;font-weight:600}
+.sb-row small{display:block;margin-top:1px;font-size:.74rem;font-weight:500;color:var(--muted);line-height:1.35}.sb-row small .ok{color:var(--good);font-weight:700}
+.sb-row>.sb-seg{flex:none;display:flex;border:1px solid var(--lith)}
+.sb-seg button{width:52px;min-height:42px;padding:0;border:0;background:transparent;color:var(--lith);font:inherit;font-size:.78rem;font-weight:700;letter-spacing:.1em;cursor:pointer}
+.sb-seg button+button{border-left:1px solid var(--lith)}
+.sb-seg button.is{background:var(--lith);color:#111}.sb-seg button.is.on{background:var(--good)}
+.sb-seg button:disabled{opacity:.35;cursor:default}.sb-seg button:not(:disabled):active{transform:scale(.96)}
+#sbal .ps-btn{letter-spacing:.05em;white-space:nowrap}
+.mos-o{color:var(--warn);font-weight:700}.mos-c{color:var(--good)}
 .ps-row>span:first-child small,.ps-v small.now{display:block;font-size:.72rem;font-weight:500;color:var(--muted)}
 .ps-row.was .ps-v small.now,.ps-row.dif>span:first-child small.now{color:var(--warn)}
 .ps-act{display:flex;gap:10px;margin:12px 0 2px}
@@ -1052,7 +1077,7 @@ footer{border-top:0;padding-top:0}
 [data-mecha] :is(.ps-btn,.ps-ed,.ps-step button,dialog)::before{content:"";position:absolute;left:calc(-1 * var(--cb,1px));top:calc(var(--ch,10px) - var(--cb,1px));width:calc(var(--ch,10px) * 1.4142);height:0;
   border-top:calc(2 * var(--cb,1px)) solid;border-top-color:inherit;transform:rotate(-45deg);transform-origin:0 0;pointer-events:none;z-index:2}
 /* le due misure non si ereditano dal riquadro che sta attorno (una .s3 dentro una .night prenderebbe i suoi 12 px): ognuno riparte da 10 px e 1 px */
-[data-mecha] :where(.tmr,.night,.q-chip,.pvi-row,.q-mod,.pvi-adv li,.ql-sum div,.flow-box,.brd-top,.mon-cut,.s3,.tdy-t,.wnd-g div,.ps-btn,.ps-ed,.ps-step button,dialog){--ch:10px;--cb:1px}
+[data-mecha] :where(.tmr,.night,.q-chip,.pvi-row,.q-mod,.pvi-adv li,.ql-sum div,.flow-box,.brd-top,.mon-cut,.s3,.tdy-t,.wnd-g div,.ps-btn,.ps-ed,.ps-step button,.sb-row,dialog){--ch:10px;--cb:1px}
 [data-mecha] .night{--ch:12px}[data-mecha] .q-mod{--ch:7px}[data-mecha] :is(.ql-sum div,.wnd-g div){--ch:8px}[data-mecha] :is(.flow-box,.mon-cut){--ch:14px}
 [data-mecha] .s3{--cb:1.5px}[data-mecha] .ps-btn{--ch:9px}[data-mecha] .ps-ed{--ch:12px}[data-mecha] .ps-step button{--ch:6px}[data-mecha] dialog{--ch:16px;--cb:2px}
 [data-mecha] .al-mute{border-color:transparent;background:color-mix(in srgb,var(--ink) 8%,var(--surface))}
@@ -1769,6 +1794,10 @@ button.tdy-top{cursor:pointer}
         <h2 id="h-cellh">Salute delle celle</h2>
         <div id="cellh"></div>
       </section>
+      <section class="panel plain" id="sbal-sec" aria-labelledby="h-sbal" hidden>
+        <h2 id="h-sbal">Bilanciamento a riposo</h2>
+        <div id="sbal"></div>
+      </section>
     </div>
     <div class="page" id="pg-2" role="tabpanel" aria-labelledby="tab-2">
       <section aria-labelledby="h-pv">
@@ -1983,6 +2012,20 @@ button.tdy-top{cursor:pointer}
     <div class="ao-sync" id="ao-sync" role="status" hidden></div>
     <div class="ao-lk locked" id="ao-lk" inert>
     <div class="chk ao-sw" id="set-aochk"><label><input type="checkbox" name="aoOn" role="switch"><span><b>Stacca/Attacca il solare in automatico</b><small id="ao-chk-s"></small></span><i class="sw" aria-hidden="true"></i></label></div>
+    <div id="ao-autob">
+    <div class="chk ao-sw ao-au" id="set-aoauto"><label><input type="checkbox" name="aoAuto" role="switch"><span><b>Gestione automatica</b><small id="ao-auto-s"></small></span><i class="sw" aria-hidden="true"></i></label></div>
+    <div class="ao-plan" id="ao-plan" role="status" hidden></div>
+    <div id="ao-ausub" hidden>
+      <span class="set-lbl ao-mini">Un pieno vero ogni</span>
+      <fieldset class="seg" id="set-aofull"><legend>Ogni quanti giorni la scheda aspetta un pieno prima di riattaccare</legend>
+        <label><input type="radio" name="aoFull" value="7"><span>7 giorni</span></label>
+        <label><input type="radio" name="aoFull" value="14"><span>14 giorni</span></label>
+        <label><input type="radio" name="aoFull" value="0"><span>mai</span></label>
+      </fieldset>
+    </div>
+    </div>
+    <p class="ao-dim-n" id="ao-dim-n" hidden><b>Decide la gestione automatica.</b> Le scelte qui sotto sono ferme: la soglia resta il fondo sotto cui le batterie non devono scendere, la riaccensione vale solo di riserva. Per cambiarle spegni la gestione automatica.</p>
+    <div class="ao-man" id="ao-man">
     <div class="ao-st"><span class="ao-n">01</span><span class="set-lbl">Soglia: a riposo, non sotto</span></div>
     <div class="aov" id="set-aov">
       <div class="aov-head"><output class="aov-val" id="aov-val" for="aov-in"></output><span class="aov-eq" id="aov-eq"></span></div>
@@ -1990,7 +2033,7 @@ button.tdy-top{cursor:pointer}
       <div class="aov-sc" id="aov-sc"></div>
     </div>
     <div id="ao-sub">
-    <div class="ao-st"><span class="ao-n">02</span><span class="set-lbl">Riaccendi col sole, quando la più debole risale</span></div>
+    <div class="ao-st"><span class="ao-n">02</span><span class="set-lbl">Riattacca col sole, quando la più debole risale</span></div>
     <fieldset class="seg" id="set-aoup"><legend>Riaccensione automatica</legend>
       <label><input type="radio" name="aoUpMode" value="0"><span>mai</span></label>
       <label><input type="radio" name="aoUpMode" value="x"><span>alla carica</span></label>
@@ -2001,6 +2044,9 @@ button.tdy-top{cursor:pointer}
       <div class="aov-tr" id="aou-tr"><input type="range" id="aou-in" min="25" max="95" step="5" aria-label="Carica della batteria più debole a cui riaccendere l'uscita dell'inverter"><i class="aov-now" id="aou-now" hidden></i></div>
       <div class="aov-sc" id="aou-sc"></div>
     </div>
+    </div>
+    </div>
+    <div id="ao-sub3">
     <div class="ao-st"><span class="ao-n">03</span><span class="set-lbl">Avvisami prima che stacchi e che riattacchi</span></div>
     <fieldset class="seg" id="set-aowarn"><legend>Avviso prima dello stacco e del riattacco automatici</legend>
       <label><input type="radio" name="aoWarn" value="0"><span>mai</span></label>
@@ -2136,7 +2182,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "3.03"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "3.04"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -2177,7 +2223,7 @@ const MSG = {
   AO_UP:       () => { const a = (data && data.ao) || {}, B = (data && data.batteries) || [], u = aoUpBoard(a), m = fin(a.ue) ? a.ue : null,
       w = fin(a.uw) && B[a.uw] ? B[a.uw] : null, wn = w ? ` La più debole, la ${nameOf(w, a.uw)}, è al ${nf(Math.floor(w.soc), 0)}%.` : "";
     return ["La scheda sta per riattaccare il solare", (m === null ? "Fra poco" : m < 2 ? "A momenti" : `Tra circa ${dur(m / 60)}`) + " la scheda riaccende l'uscita dell'inverter e la casa torna sulle batterie, se l'ATS la sceglie. " +
-      (u >= 100 ? "Le batterie arrivano tutte al 100% e ci restano un'ora." : `Col sole le batterie arrivano al ${Math.round(u || a.up || 0)}% scelto.`) + wn]; },
+      (aoAu(a) && a.au.m !== 4 ? "Dai suoi conti le batterie reggono la casa fino al sole che torna." : u >= 100 || aoAu(a) ? "Le batterie arrivano tutte al 100% e ci restano un'ora." : `Col sole le batterie arrivano al ${Math.round(u || a.up || 0)}% scelto.`) + (aoAu(a) && a.au.m !== 4 ? "" : wn)]; },
   CB_BACK:     ["Uscita dell'inverter riaccesa dalla scheda", "Le batterie si sono ricaricate col sole: la casa torna sulle batterie, se l'ATS la sceglie."],
   FULL_GRID:   () => { const c = data && data.cb; return ["Batterie piene e casa su Enel", "I pannelli non hanno dove mettere l'energia e la casa la paga a Enel. " +
     (c && c.ok === false ? "Lo Shelly non risponde: l'inverter è spento o in STOP, riaccendilo." : c && c.on === false ? "Lo Shelly è OFF: mettilo su ON dalla pagina Pannelli." : "Lo Shelly è ON ma l'ATS tiene la casa su Enel: guarda inverter e ATS.")]; },
@@ -2619,10 +2665,10 @@ const planeSig = () => planes().map(p => `${p.addr}:${p.key}:${p.kwp}`).join(","
 
 /* ---------- impostazioni: restano solo su questo dispositivo ---------- */
 const SKEY = "mybattery.settings";
-const AL_BOOL = ["alTemp", "alOff", "alFc", "alTip", "alPv", "aoOn"]; // caselle sì/no (allarmi e, dalla 1.93, lo spegnimento automatico dell'uscita)
+const AL_BOOL = ["alTemp", "alOff", "alFc", "alTip", "alPv", "aoOn", "aoAuto"]; // caselle sì/no (allarmi e, dalla 1.93, lo spegnimento automatico dell'uscita)
 const AZ8 = [["N", 180], ["NE", -135], ["E", -90], ["SE", -45], ["S", 0], ["SO", 45], ["O", 90], ["NO", 135]]; // azimut da sud, + verso ovest
-const OPT = { poll: [2,5,10,30], inv: [46,47,48,49,50], log: [15,30,45,60], tilt: [10,20,30,40,50], alLow: [10,15,20,25,30,35,40], alDiff: [50,80,120], balMa: [50,100,150,200], aoWarn: [0,15,30,60,120] };
-const DEF = { poll: 5, inv: 48, wnd: [[1794878400, null]], log: 30, tilt: 30, alLow: 20, alDiff: 80, balMa: 100, alTemp: true, alOff: true, alFc: true, alTip: true, alPv: true, aoOn: false, aoV: null, aoMarg: 5, aoUp: 40, aoWarn: 30, aoSoc: null, ir: null, ntfy: "", names: {}, pv: {}, loc: null, rem: null };
+const OPT = { poll: [2,5,10,30], inv: [46,47,48,49,50], log: [15,30,45,60], tilt: [10,20,30,40,50], alLow: [10,15,20,25,30,35,40], alDiff: [50,80,120], balMa: [50,100,150,200], aoWarn: [0,15,30,60,120], aoFull: [0,7,14] };
+const DEF = { poll: 5, inv: 48, wnd: [[1794878400, null]], log: 30, tilt: 30, alLow: 20, alDiff: 80, balMa: 100, alTemp: true, alOff: true, alFc: true, alTip: true, alPv: true, aoOn: false, aoV: null, aoMarg: 5, aoUp: 40, aoAuto: false, aoFull: 7, aoWarn: 30, aoSoc: null, ir: null, ntfy: "", names: {}, pv: {}, loc: null, rem: null };
 let S = loadSettings(), pollTimer = 0;
 function loadSettings(){
   let s = {};
@@ -2711,7 +2757,7 @@ const alP = n => { n = Math.round(n); return (n === 1 || n === 11 || String(n)[0
 const guardSoc = () => Math.max(aoMean() ?? aoBase(), cutSoc());
 const aoActs = () => { const a = data && data.ao, cb = data && data.cb; return !!(aoLimit() && cb && cb.ok !== false && cb.on !== false && !(a && a.st === 4)); };
 const floorSoc = () => houseNow() && aoActs() ? guardSoc() : cutSoc();
-const SHARED = ["inv", "wnd", "aoOn", "aoV", "aoUp", "aoWarn", "aoSoc", "log", "tilt", "alLow", "alDiff", "balMa", "alTemp", "alOff", "alFc", "alTip", "alPv", "ntfy", "names", "pv", "loc", "rem", "ir"];
+const SHARED = ["inv", "wnd", "aoOn", "aoV", "aoUp", "aoAuto", "aoFull", "aoWarn", "aoSoc", "log", "tilt", "alLow", "alDiff", "balMa", "alTemp", "alOff", "alFc", "alTip", "alPv", "ntfy", "names", "pv", "loc", "rem", "ir"];
 let cfgAt = -1, cfgPushT = 0, cfgPulling = false, remSet = false, cfgSentAt = 0;   // cfgSentAt: l'ultima scelta fatta qui (2.88, aoSync)
 // con le impostazioni va anche aoBack, ricavato da aoUp (punti sopra la soglia aoSoc, come lo voleva la app fino alla 2.85): un firmware fino alla 0.98
 // non conosce aoUp e senza aoBack non riaccenderebbe più. Dalla 0.99 vale aoUp
@@ -2731,7 +2777,7 @@ let cfgBase = jclone(sharedOf()), cfgFull = false;
    senza dire niente). Restano in memoria anche chiudendo la app, finché la scheda non ha quei valori: ogni lettura delle sue impostazioni le
    rimette sopra e le rimanda da sola, un tentativo al minuto. Cadono dopo 24 ore, o se sulla scheda qualcuno cambia la stessa voce dopo (cfg_w). */
 const PKEY = "mybattery.cfgpend", PEND_SKIP = ["rem", "aoBack", "aoSoc"];   // aoBack e aoSoc si ricavano da aoUp e aoV
-const PEND_NAME = { aoOn: "stacco automatico", aoV: "soglia", aoUp: "riaccensione", aoWarn: "avviso prima" };
+const PEND_NAME = { aoOn: "stacco automatico", aoV: "soglia", aoUp: "riaccensione", aoAuto: "gestione automatica", aoFull: "pieno", aoWarn: "avviso prima" };
 let cfgPend = {}, cfgOkAt = 0, cfgErr = "", cfgFly = false;
 try { const p = JSON.parse(localStorage.getItem(PKEY) || "{}"); if (isObj(p)) cfgPend = p; } catch (e) {}
 const sameCfg = (a, b) => !cfgDiff({ x: a }, { x: b });
@@ -2965,7 +3011,7 @@ function cbPhase(c){       // la fase da mostrare: [classe, etichetta, testo] o 
     return ["bad", "Non eseguito", `${r.msg || "lo Shelly ha rifiutato"}.${r.on ? " Se l'avevi spento con la leva o è scattato, si riaccende solo a mano." : ""}`];
   }
   const a = data && data.ao;
-  if (a && a.st === 3 && !c.on && fin(a.at)) return ["arm", "Automatico", `Spenta dalla scheda il ${alWhen(a.at)}: ${a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, vicine allo stacco` : a.why === "vera" ? `carica vera al ${nf(a.sc, 1)}%` : a.why === "notte" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per la notte` : a.why === "soglia" && fin(a.vr) ? `a riposo ${nf(a.vr, 1)} V` : `batterie al ${nf(a.sc, 0)}%`}.${(u => u >= 100 ? " Si riaccende col sole quando le batterie sono tutte al 100% da un'ora." : u ? ` Si riaccende col sole quando anche la più debole arriva al ${Math.round(u)}%.` : "")(aoUpBoard(a))}`];
+  if (a && a.st === 3 && !c.on && fin(a.at)) return ["arm", "Automatico", `Spenta dalla scheda il ${alWhen(a.at)}: ${a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, vicine allo stacco` : a.why === "vera" ? `carica vera al ${nf(a.sc, 1)}%` : a.why === "notte" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per la notte` : a.why === "meteo" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per i giorni di nuvole previsti` : a.why === "soglia" && fin(a.vr) ? `a riposo ${nf(a.vr, 1)} V` : `batterie al ${nf(a.sc, 0)}%`}.${(u => u >= 100 ? " Si riaccende col sole quando le batterie sono tutte al 100% da un'ora." : u ? ` Si riaccende col sole quando anche la più debole arriva al ${Math.round(u)}%.` : "")(aoUpBoard(a))}`];
   if (k && k.src === 2 && k.st === 2 && k.on && now - k.at < 3600) return ["good", "Automatico", `Riaccesa dalla scheda alle ${hm(k.at)}: batterie ricaricate.`];
   if (k && now - k.at < 60) return k.st === 1 ? ["ok", "In corso", `Comando da un altro telefono: interruttore a ${S(k.on)}…`]
     : k.st === 2 ? ["good", "Fatto", `Interruttore ${S(k.on)} alle ${hm(k.at)} (da un altro telefono).`] : ["bad", "Non eseguito", `${k.msg || "lo Shelly ha rifiutato"}.`];
@@ -3179,8 +3225,16 @@ function aoWeak(){
 function aoNight(t){
   const a = data && data.ao; if (!a || !a.vt || !fin(a.ni) || !fin(a.dw) || !fin(a.dk)) return 0;
   const d = 86400, s = ((Math.floor(t ?? nowOf(data)) % d) + d) % d, night = (a.dw + d - a.dk) % d, toDawn = (a.dw + d - s) % d;
-  return a.ni * (toDawn <= night ? toDawn : night) / 3600 * 1.25;
+  return Math.max(a.ni * (toDawn <= night ? toDawn : night) / 3600 * 1.25, aoExt(t));
 }
+/* lo stacco col meteo (3.04, firmware 1.13, voluto dall'utente il 12/12/2026): con la gestione automatica la scheda guarda oltre l'alba. ao.au.xh =
+   [da quando, punti × 10 per ogni ora]: quanto le batterie perderebbero su Enel da quell'ora prima di risalire (inverter a vuoto meno sole
+   previsto). Vale il più grande fra notte e meteo: prima di giorni di nuvole la scheda stacca più in alto, mai più tardi di prima */
+function aoExt(t){
+  const x = data && data.ao && data.ao.au && data.ao.au.xh; if (!Array.isArray(x) || x.length < 2) return 0;
+  const k = Math.max(0, Math.floor(((t ?? nowOf(data)) - x[0]) / 3600)); return k + 1 < x.length && fin(x[k + 1]) ? x[k + 1] / 10 : 0;
+}
+const aoByWx = t => { const a = data && data.ao, x = aoExt(t); return !!(a && a.vt && x >= .5 && x >= aoNight(t) - .01); };   // adesso decide il meteo, non la notte
 const aoBaseL = () => { const l = aoLimit(), w = l ? aoWeak() : null; return l ? l + (w ? w.gap : 0) : null; };
 const aoMean = () => { const l = aoBaseL(); return l ? l + aoNight() : null; };
 function aoCross(det, paths, lim, cut){
@@ -3317,8 +3371,7 @@ function drawSolar(k, f){
   if (!P) { box.hidden = true; return; }
   const { a, ev, hab, now, on, cut, ao, lim, limE, weak, cbOff, cbOk, aoCan, aoLive, cutAt, aoAt, aoHab, aoRate, sunAt, mn, mnAt, first } = P;
   // il prossimo passaggio, per i cerchi della Dashboard
-  if (lim && ao && ao.st === 3) { const u = upOf(aoUpBoard(ao), lim), t = u > 0 ? aoBackAt(f, u, weak) : null;
-    swNext = { on: true, t, c: u <= 0 ? "a mano" : u >= 100 ? "al 100%" : `al ${nf(u, 0)}%`, c2: u <= 0 ? "dal tasto" : "col sole" }; }
+  if (lim && ao && ao.st === 3) { const B = aoBack(f, ao, lim, weak); swNext = { on: true, t: B.at, c: B.lab, c2: B.lab2 }; }
   else if (on && cbOk && aoLive && P.byAo && fin(aoAt)) swNext = { on: false, t: Math.max(aoAt, now) };
   const ora = t => t <= now + 60 ? "adesso" : `${dayWord(t) === "oggi" ? "" : dayWord(t) + " "}alle ${hm(q15(t))}`;   // 2.89: un orario già passato è «adesso»
   const show = (cls, ico, t, body, more = "") => { const h = `<div class="n-h"><span class="n-ico">${ico}</span><span class="n-t">${t}</span></div>${body}${more}`; box.hidden = false; box.className = "night sol " + cls; if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; } };
@@ -3331,14 +3384,11 @@ function drawSolar(k, f){
   if (lim && ao && ao.st === 3) {
     const why = { cella: "una cella era sotto 3,00 V", volt: "la tensione era vicina allo stacco", carica: "la carica era arrivata al " + nf(lim, 0) + "%",
       soglia: fin(ao.vr) ? `a riposo erano a ${nf(ao.vr, 1)} V, sotto la soglia` : "la tensione a riposo era sotto la soglia", vera: `la carica vera era al ${nf(ao.sc, 1)}%, sotto il ${nf(lim, 0)}%`,
-      notte: `la carica vera era al ${nf(ao.sc, 1)}% e l'inverter resta acceso a vuoto fino al sole: staccando più tardi, al mattino le batterie sarebbero sotto la soglia (${fin(ao.vs) ? nf(ao.vs, 1) + " V, " : ""}${nf(lim, 0)}%)` }[ao.why] || "le batterie erano vicine allo stacco";
-    let back = "Non la riaccende da sola: lo fai tu dal pulsante quando vuoi.", bt = "a mano";
-    // la riaccensione aspetta sempre la più debole secondo il suo BMS (firmware 0.56), anche con la soglia in volt: qui si nomina sempre (2.85;
-    // prima con la soglia in volt diceva «le batterie», mentre l'avviso della scheda diceva «anche la più debole»)
-    const up = upOf(aoUpBoard(ao), lim);
-    if (up > 0) { const full = up >= 100, tgt = up, wb = aoWeak(), at = aoBackAt(f, up, weak);
-      bt = at ? hm(q15(at)) : f && f.mid ? "oltre 48 h" : full ? "al pieno" : "al " + nf(tgt, 0) + "%";   // senza previsione: la condizione, non un orario inventato
-      back = (full ? `La riaccende col sole quando le batterie sono <b>tutte al 100%</b> da un'ora${wb ? ` (la più indietro è la <b>${esc(wb.name)}</b>, ${alP(wb.soc)})` : ""}` : wb ? `La riaccende col sole quando anche la più debole (<b>${esc(wb.name)}</b>, adesso ${alP(wb.soc)}) arriva al <b>${nf(tgt, 0)}%</b>` : `La riaccende col sole quando le batterie arrivano al <b>${nf(tgt, 0)}%</b>`) + (at ? `: col sole previsto <b>${ora(at)}</b>.` : f && f.mid ? ", ma col sole previsto non ci arrivano nelle prossime 48 ore." : "."); }
+      notte: `la carica vera era al ${nf(ao.sc, 1)}% e l'inverter resta acceso a vuoto fino al sole: staccando più tardi, al mattino le batterie sarebbero sotto la soglia (${fin(ao.vs) ? nf(ao.vs, 1) + " V, " : ""}${nf(lim, 0)}%)`,
+      meteo: `la carica vera era al ${nf(ao.sc, 1)}% e il meteo dà poco sole nei prossimi giorni: con l'inverter acceso a vuoto, staccando più tardi le batterie sarebbero scese sotto la soglia (${fin(ao.vs) ? nf(ao.vs, 1) + " V, " : ""}${nf(lim, 0)}%) prima di risalire` }[ao.why] || "le batterie erano vicine allo stacco";
+    // la riaccensione aspetta sempre la più debole secondo il suo BMS (firmware 0.56), anche con la soglia in volt; con la gestione automatica
+    // (3.04) la decide il piano della scheda: tutte le frasi stanno in aoBack
+    const B = aoBack(f, ao, lim, weak), back = B.say, bt = B.bt;
     // e se la rimettessi sulle batterie adesso? Gli stessi orari della sezione quando la casa è sulle batterie (autonomia: consumi soliti, sole
     // previsto). 2.11: nel riquadro dello spegnimento automatico non c'era più quanto durerebbero
     const tra = t => `${ora(t)} (tra ${dur(Math.max(0, t - now) / HOUR)})`;
@@ -3368,7 +3418,7 @@ function drawSolar(k, f){
   let d = "";
   if (fin(aoAt) && (!fin(cutAt) || aoAt <= cutAt)) {
     const o = a.aoff || {};
-    const limT = weak ? `quando la più debole (<b>${esc(weak.name)}</b>, adesso ${alP(weak.soc)}) arriva al <b>${nf(lim, 0)}%</b>: le batterie insieme saranno verso il ${nf(limE, 0)}%.` : limE - lim >= .5 ? `quando le batterie arrivano al <b>${nf(limE, 0)}%</b>: la soglia (${nf(lim, 0)}%) più quello che l'inverter a vuoto consuma fino al sole.` : `quando le batterie arrivano al <b>${nf(lim, 0)}%</b>.`;
+    const limT = weak ? `quando la più debole (<b>${esc(weak.name)}</b>, adesso ${alP(weak.soc)}) arriva al <b>${nf(lim, 0)}%</b>: le batterie insieme saranno verso il ${nf(limE, 0)}%.` : limE - lim >= .5 ? `quando le batterie arrivano al <b>${nf(limE, 0)}%</b>: la soglia (${nf(lim, 0)}%) più quello che l'inverter a vuoto consuma ${aoByWx() ? "nei giorni di poco sole previsti" : "fino al sole"}.` : `quando le batterie arrivano al <b>${nf(lim, 0)}%</b>.`;
     d = (aoRate ? `Al consumo degli ultimi 15 minuti${fin(ao.i15) && fin(k.v) ? ` (${power(-ao.i15 * k.v)})` : ""} la scheda spegnerebbe l'uscita <b>${ora(aoAt)}</b>, ${limT}` +
         (fin(aoHab) ? ` Coi consumi soliti sarebbe ${ora(aoHab)}.` : "")
       : `Coi consumi soliti ${hab ? "e il sole previsto " : "al buio "}la scheda spegnerebbe l'uscita <b>${ora(aoAt)}</b>, ` + (o.why === "volt" ? `per un picco di consumo con le batterie già basse.` : limT)) +
@@ -3465,6 +3515,41 @@ const aoBase = () => fin(S.aoSoc) ? S.aoSoc : Math.round(ocvSoc(aoVolt()));
 const upOf = (u, base) => u >= 100 ? 100 : u > 0 ? Math.max(u, Math.round(base) + 3) : 0;
 const aoUpBoard = a => !a ? 0 : fin(a.up) ? a.up : a.back >= 100 ? 100 : a.back > 0 ? a.soc + a.back : 0;
 const aoUpSet = () => upOf(S.aoUp, aoBase());
+/* la gestione automatica del riattacco (3.04, firmware 1.13, voluta dall'utente il 12/12/2026). La decide la scheda e la app la racconta: data.ao.au =
+   { m, fd, y, go, lo, lt, ft, ok, hk }. m: 1 non può fare i conti, vale la scelta a mano (y 1 carica vera senza riferimento, 2 manca il meteo) ·
+   2 aspetta (go = quando riattaccherà, assente = non nelle prossime 36 ore) · 3 può riattaccare · 4 verso il pieno (ft = pieno previsto) ·
+   5 ha già riattaccato da meno di 16 ore · 6 casa sul solare (ok = regge fino al sole; lo, lt = carica più bassa prevista e quando, o dove
+   staccherà). fd = ogni quanti giorni un pieno, hk = ore del giorno di cui ha imparato i consumi, xh = lo stacco col meteo (vedi aoExt).
+   aoAu: il piano quando è lui a decidere il riattacco. aoBack: come e quando la scheda riattacca dopo aver staccato lei, per Dashboard, sezione
+   del solare, Monitor e avvisi: { up (0 = non da sola), auto, full, at (null = nessun orario), lab, lab2, bt, cond, say } */
+const aoAu = ao => ao && ao.au && ao.au.m >= 2 && ao.au.m <= 5 ? ao.au : null;
+const aoWhen = t => { const now = nowOf(data); return t <= now + 60 ? "adesso" : `${dayWord(t) === "oggi" ? "" : dayWord(t) + " "}alle ${hm(q15(t))}`; };
+const aoLowTxt = u => fin(u.lo) && u.lt ? `carica più bassa prevista <b>${nf(u.lo, 0)}%</b> ${aoWhen(u.lt)}` : "";
+function aoBack(f, ao, lim, weak){
+  const now = nowOf(data), au = aoAu(ao);
+  if (au) {
+    const full = au.m === 4, at = full ? (au.ft ? au.ft + HOUR : null) : au.m === 3 ? now : au.m === 2 && au.go ? au.go : null, low = aoLowTxt(au);
+    const ft = data.bank && data.bank.full_t, days = ft ? Math.floor((now - ft) / DAY) : null, o = { up: full ? 100 : 1, auto: true, full, at, lab2: "col sole" };
+    if (full) return { ...o, lab: "al pieno", bt: at ? hm(q15(at)) : "al pieno", cond: "giorno di pieno: quando sono tutte al 100%",
+      say: `Gestione automatica, <b>verso il pieno</b>${days !== null ? `: l'ultimo è di ${days} giorni fa` : ""}. La riattacca solo con le batterie tutte al 100% da un'ora` +
+        (au.ft ? `: piene <b>${aoWhen(au.ft)}</b>.` : ". Col sole previsto non ci arrivano nei prossimi due giorni; se passano 4 giorni dallo stacco lascia perdere.") };
+    if (au.m === 5) { const t = fin(ao.back_at) ? ao.back_at + 16 * HOUR : null;
+      return { ...o, lab: "in pausa", lab2: "16 ore", bt: "in pausa", cond: "ha già riattaccato e ristaccato: aspetta 16 ore",
+        say: `Gestione automatica: l'aveva già riattaccata${fin(ao.back_at) ? " " + (dayWord(ao.back_at) === "oggi" ? "oggi" : dayWord(ao.back_at)) + " alle " + hm(ao.back_at) : ""} e ha dovuto ristaccare. Per non fare avanti e indietro aspetta 16 ore${t ? `: non prima di ${aoWhen(t).replace(/^alle /, "oggi alle ")}` : ""}.` }; }
+    if (au.m === 3) return { ...o, lab: "dai conti", bt: "adesso", cond: "le batterie reggono fino al sole che torna",
+      say: `Gestione automatica: dai conti della scheda le batterie <b>reggono la casa fino al sole che torna</b>${low ? ` (${low})` : ""}. La riattacca dopo 10 minuti col sole.` };
+    return { ...o, lab: "dai conti", bt: at ? hm(q15(at)) : "non ora", cond: "quando reggono fino al sole che torna",
+      say: at ? `Gestione automatica: la riattacca <b>${aoWhen(at)}</b>, quando dai conti della scheda le batterie reggono la casa fino al sole che torna${low ? ` (${low})` : ""}.`
+        : "Gestione automatica: col sole previsto le batterie <b>non reggerebbero</b> la casa fino al sole che torna. Nelle prossime 36 ore non la riattacca; intanto si caricano." };
+  }
+  const up = upOf(aoUpBoard(ao), lim), fb = ao && ao.au && ao.au.m === 1 ? `La gestione automatica adesso non può fare i conti (${ao.au.y === 1 ? "la carica vera non ha un riferimento da una settimana" : "alla scheda manca il meteo delle ultime ore"}): vale la scelta a mano. ` : "";
+  if (up <= 0) return { up: 0, at: null, lab: "a mano", lab2: "dal tasto", bt: "a mano", cond: "", say: fb + "Non la riaccende da sola: lo fai tu dal pulsante quando vuoi." };
+  const full = up >= 100, wb = aoWeak(), at = aoBackAt(f, up, weak);
+  return { up, full, at, lab: full ? "al 100%" : `al ${nf(up, 0)}%`, lab2: "col sole", cond: full ? "quando sono tutte al 100%" : `quando la più debole arriva al ${nf(up, 0)}%`,
+    bt: at ? hm(q15(at)) : f && f.mid ? "oltre 48 h" : full ? "al pieno" : "al " + nf(up, 0) + "%",   // senza previsione: la condizione, non un orario inventato
+    say: fb + (full ? `La riaccende col sole quando le batterie sono <b>tutte al 100%</b> da un'ora${wb ? ` (la più indietro è la <b>${esc(wb.name)}</b>, ${alP(wb.soc)})` : ""}` : wb ? `La riaccende col sole quando anche la più debole (<b>${esc(wb.name)}</b>, adesso ${alP(wb.soc)}) arriva al <b>${nf(up, 0)}%</b>` : `La riaccende col sole quando le batterie arrivano al <b>${nf(up, 0)}%</b>`) +
+      (at ? `: col sole previsto <b>${aoWhen(at)}</b>.` : f && f.mid ? ", ma col sole previsto non ci arrivano nelle prossime 48 ore." : ".") };
+}
 const aoVs = () => data && data.ao && fin(data.ao.vs) ? data.ao.vs : fin(S.aoV) ? S.aoV : NaN;
 const RK_S = [15, 25, 35, 50, 101], RK_L = [1, 2.5, 4, 99], bandOf = (a, x) => a.findIndex(b => x < b);
 function riskLearn(){
@@ -3593,7 +3678,7 @@ function fullDay(k, f, now, hr){
     t: `${word} giornata buona per un pieno`,
     d: `${days !== null ? `L'ultimo pieno è di ${days} giorni fa` : "Non c'è ancora un pieno registrato"}: senza pieni il BMS non pareggia le celle. Con la casa su Enel ` +
       `i pannelli riempiono le batterie verso le ${hm(q15(fullAt))} e poi le tengono in float a bilanciare. Tieni la casa su Enel ${n ? "dal mattino " : ""}fino alle ${hm(until)}` +
-      (ao.on && u > 0 && u < 100 ? `, e metti la riaccensione «al 100%»: al ${Math.round(u)}% la scheda la riporterebbe sulle batterie prima.` : ao.on && u >= 100 ? `: con la riaccensione «al 100%» la scheda lo fa da sola.` : ".") };
+      (ao.on && ao.au ? ": con la gestione automatica la scheda fa da sola un pieno ogni tanto, se glielo hai lasciato." : ao.on && u > 0 && u < 100 ? `, e metti la riaccensione «al 100%»: al ${Math.round(u)}% la scheda la riporterebbe sulle batterie prima.` : ao.on && u >= 100 ? `: con la riaccensione «al 100%» la scheda lo fa da sola.` : ".") };
 }
 function pvDay(n){
   if (!data) return null;
@@ -4257,11 +4342,10 @@ function monCut(k, f){
   if (invCutNow()) { const ic = (data.open.find(r => r[0] === "INV_CUT") || [])[3];
     return { c: "warn", l: "Attacca il solare", t: "inverter", w: 1, s: `ha staccato da solo${fin(ic) ? " " + at(ic) : ""} · riparte quando le batterie risalgono` }; }
   if (lim && ao && ao.st === 3) {
-    const u = upOf(aoUpBoard(ao), lim), x = swNext && swNext.on ? swNext : null, past = `staccato${fin(ao.at) ? " " + at(ao.at) : ""}`;
-    if (u <= 0) return { l: "Attacca il solare", t: "a mano", w: 1, s: past + " · la riaccendi tu dal tasto" };
-    const cond = u >= 100 ? "quando sono tutte al 100%" : `quando la più debole arriva al ${nf(u, 0)}%`;
-    if (x && fin(x.t)) { const t = Math.max(x.t, now + 300); return { c: "on", l: "La scheda attacca il solare", t: hm(q15(t)), d: dayWord(t), s: `${cond} · tra ${dur(Math.max(.25, (t - now) / HOUR))}` }; }
-    return { c: "on", l: "La scheda attacca il solare", t: u >= 100 ? "al 100%" : `al ${nf(u, 0)}%`, w: 1, s: `col sole · non nelle prossime 48 ore · ${past}` };
+    const B = aoBack(f, ao, lim, null), past = `staccato${fin(ao.at) ? " " + at(ao.at) : ""}`;
+    if (B.up <= 0) return { l: "Attacca il solare", t: "a mano", w: 1, s: past + " · la riaccendi tu dal tasto" };
+    if (fin(B.at)) { const t = Math.max(B.at, now + 300); return { c: "on", l: "La scheda attacca il solare", t: hm(q15(t)), d: dayWord(t), s: `${B.cond} · tra ${dur(Math.max(.25, (t - now) / HOUR))}` }; }
+    return { c: "on", l: "La scheda attacca il solare", t: B.lab, w: 1, s: B.auto ? `${B.cond} · ${past}` : `col sole · non nelle prossime 48 ore · ${past}` };
   }
   if (cbOff) return { l: "Attacca il solare", t: "a mano", w: 1, s: "l'uscita è spenta, non dalla scheda: la riaccendi tu" };
   return { l: "Attacca il solare", t: "–", w: 1, s: cb && cb.ok === false ? "lo Shelly non risponde: l'inverter è fermo" : "lo Shelly è ON, la casa la tiene su Enel l'ATS" };
@@ -4461,6 +4545,7 @@ function render(m){
   try { pvvPull(); drawPvv(); } catch (e) { console.error(e); }
   try { pvgPull(); } catch (e) { console.error(e); }
   try { drawCellH(); } catch (e) { console.error(e); }
+  try { drawSbal(); } catch (e) { console.error(e); }
   drawSw();
   drawFlow(k);
   drawSolar(k, f);
@@ -4472,7 +4557,7 @@ function render(m){
   drawWeather(k);
   drawFw();
   try { drawBoard(); } catch (e) { console.error(e); }
-  try { drawAoSync(); drawAoSave(); } catch (e) { console.error(e); }
+  try { drawAoSync(); drawAoSave(); drawAoPlan(); } catch (e) { console.error(e); }
   try { updTick(); } catch (e) { console.error(e); }
 
   const lowSoc = fin(lim.low_soc) ? Math.max(lim.low_soc, 15) : 20;
@@ -5339,13 +5424,24 @@ function aoRule(){
   const a = data && data.ao, lim = aoLimit(), cb = data && data.cb; if (!a || !lim || a.st === 4) return null;
   const on = houseNow(); if (!on && a.st !== 3) return null;
   if (on && !(cb && cb.ok !== false)) return null;              // sulle batterie con lo Shelly muto la scheda non può staccare
-  return { on: on ? 1 : 0, lim, up: upOf(aoUpBoard(a), lim) };
+  // 3.04: con la gestione automatica la riaccensione la decidono i conti (integrate li rifà sulla previsione della app): verso il pieno la
+  // prima volta, il freno delle 16 ore, se no «regge fino al sole che torna»
+  const au = a.au && a.au.m >= 2 ? { full: a.au.m === 4 ? 1 : 0, wait: a.au.m === 5 && fin(a.back_at) ? Math.max(0, Math.ceil((a.back_at + 16 * HOUR - nowOf(data)) / HOUR)) : 0 } : null;
+  return { on: on ? 1 : 0, lim, up: upOf(aoUpBoard(a), lim), au };
 }
 /* ---------- simulazioni: un solo integratore, per la previsione a 48 ore e per la notte ----------
    Un percorso della carica ora per ora: e = sole × fp − consumi × fl (fx: i fattori di quel percorso, null = il centrale); vicino al pieno la
    carica si accetta solo in parte; la prima ora tiene conto di quello che succede adesso (batW). */
 function integrate(inp, fx){
-  let s = inp.soc0; const a = [s], ao = inp.ao; let on = ao ? ao.on : 1, okH = 0; if (ao) a.on = [];
+  let s = inp.soc0; const a = [s], ao = inp.ao; let on = ao ? ao.on : 1, okH = 0, auFull = ao && ao.au ? ao.au.full : 0; if (ao) a.on = [];
+  // la gestione automatica (3.04), gli stessi conti di aoRun nel firmware: dall'ora j con la carica x, sole all'85 % meno i consumi; regge se resta
+  // 2 punti sopra lo stacco fino al sole che torna dopo il buio, o per 30 ore
+  const holds = (j, x) => { let dark = false;
+    for (let k = j; k < inp.P.length; k++) { const net = (inp.P[k] * .85 - ao.L1[k]) / inp.cap * 100;
+      if (inp.P[k] < 50) dark = true; else if (dark && net >= 0) return true;
+      if (k - j >= 30) return true;
+      x = Math.min(100, x + net); if (x < ao.lim + (ao.nt ? ao.nt[k] : 0) + 2) return false; }
+    return inp.P.length - j >= 18; };
   for (let i = 0; i < inp.P.length; i++) {
     const Li = ao ? (on ? ao.L1[i] : ao.L0[i]) : inp.L[i]; if (ao) a.on.push(on);
     let e = inp.P[i] * (fx ? fx.p(i) : 1) - Li * (fx ? fx.l(i) : 1);
@@ -5355,6 +5451,8 @@ function integrate(inp, fx){
     if (ao) {   // la scheda: spegne alla soglia, riaccende col sole alla carica scelta (al 100 %: dopo un'ora piena)
       const l = ao.lim + (ao.nt ? ao.nt[i] : 0);   // 3.01: la soglia più la notte; la riaccensione chiede anche 3 punti sopra questo limite
       if (on && s <= l) { on = 0; okH = 0; }
+      else if (!on && ao.au) { const ok = inp.P[i] > 100 && (auFull ? s >= 99 : i >= ao.au.wait && s >= l + 3 && holds(i + 1, s));
+        okH = ok ? okH + 1 : 0; if (okH >= (auFull ? 2 : 1)) { on = 1; auFull = 0; } }
       else if (!on && ao.up) { okH = inp.P[i] > 100 && (ao.up >= 100 ? s >= 99 : s >= Math.max(ao.up, l + 3)) ? okH + 1 : 0; if (okH >= (ao.up >= 100 ? 2 : 1)) on = 1; }
     }
   }
@@ -5817,8 +5915,8 @@ function openAlert([code, sev, who, at], bs, k, f){
   if (code === "AO_UP") { const [t, d] = msg(code); return { id: "o" + code + who, sev: "news", who: "Solare", at, t, d }; }   // buona notizia, in verde: «In arrivo»
   if (code === "CB_AUTO") {   // non è una protezione del BMS: è la scheda che ha fatto quello che le hai chiesto. Col motivo vero e la riaccensione della scheda
     const a = data.ao || {}, u = aoUpBoard(a);
-    const why = a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, a un passo dallo stacco` : a.why === "vera" ? `carica vera al ${nf(a.sc, 1)}%` : a.why === "notte" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per la notte` : a.why === "soglia" && fin(a.vr) ? `a riposo ${nf(a.vr, 1)} V, sotto la soglia` : "batterie alla soglia";
-    return { id: "o" + code + who, sev: "alarm", who: "Solare", at, t: "Staccato dalla scheda", d: `${why[0].toUpperCase() + why.slice(1)}: la casa è su Enel. ` + (u >= 100 ? "Riaccende col sole quando le batterie sono tutte al 100% da un'ora." : u ? `Riaccende col sole quando la più debole arriva al ${Math.round(u)}%.` : "Riaccendila tu dal pulsante.") };
+    const why = a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, a un passo dallo stacco` : a.why === "vera" ? `carica vera al ${nf(a.sc, 1)}%` : a.why === "notte" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per la notte` : a.why === "meteo" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per i giorni di nuvole previsti` : a.why === "soglia" && fin(a.vr) ? `a riposo ${nf(a.vr, 1)} V, sotto la soglia` : "batterie alla soglia";
+    return { id: "o" + code + who, sev: "alarm", who: "Solare", at, t: "Staccato dalla scheda", d: `${why[0].toUpperCase() + why.slice(1)}: la casa è su Enel. ` + (aoAu(a) ? (a.au.m === 4 ? "Riaccende lei col sole, dopo un pieno vero di un'ora." : "Riaccende lei col sole, quando dai suoi conti le batterie reggono fino al sole che torna.") : u >= 100 ? "Riaccende col sole quando le batterie sono tutte al 100% da un'ora." : u ? `Riaccende col sole quando la più debole arriva al ${Math.round(u)}%.` : "Riaccendila tu dal pulsante.") };
   }
   const b = who >= 0 && who < 10 ? bs[who] : null, g = who >= 10 && Array.isArray(data.pv) ? data.pv.find(x => x.addr === who - 10) : null, inv = data.inv || {};
   let [t, d] = msg(code);
@@ -6830,6 +6928,80 @@ function limBox(bs, last){
   }
   return `<h3>Soglie dei BMS</h3>${tab}<p class="note lim-n">${txt}</p>`;
 }
+/* i BMS uno per uno (preparato l'11/12/2026): il nome del firmware (batteries[].ver, letto col 51H) e lo stato dei MOS (batteries[].fet dal 42H:
+   bit 0 carica, bit 1 scarica), tutti e due di sola lettura. Un MOS di carica aperto vuol dire che quella batteria non prende carica: resta a
+   0 A, un diodo sopra le altre, e finché è così il BMS non bilancia */
+function bmsBox(bs){
+  const L = bs.map((b, a) => fin(b.fet) || b.ver ? { name: nameOf(b, a), ver: b.ver || "", fet: fin(b.fet) ? b.fet : null } : null).filter(Boolean);
+  if (!L.length) return "";
+  const mos = (f, bit) => f === null ? "–" : f >> bit & 1 ? `<span class="mos-c">chiuso</span>` : `<span class="mos-o">aperto</span>`;
+  const open = L.filter(x => x.fet !== null && !(x.fet & 1)).map(x => esc(x.name)), same = L.every(x => x.ver === L[0].ver);
+  const tab = `<table class="pv-tab"><thead><tr><th>Batteria</th><th>Firmware</th><th>Carica</th><th>Scarica</th></tr></thead><tbody>` +
+    L.map(x => { const m = /^(.*?)\s*(V\d+\.\d+\.\d+.*)$/.exec(x.ver); return `<tr><td>${esc(x.name)}</td><td>${m ? `${esc(m[2])}<small>${esc(m[1])}</small>` : esc(x.ver) || "–"}</td><td>${mos(x.fet, 0)}</td><td>${mos(x.fet, 1)}</td></tr>`; }).join("") + `</tbody></table>`;
+  return `<h3>I BMS: firmware e MOS</h3>${tab}<p class="note lim-n">Il firmware è quello che ogni BMS dichiara${L.some(x => x.ver) ? same ? ": uguale su tutte" : ": <b>non è uguale su tutte</b>" : ""}. Carica e scarica sono i due MOS: chiusi, la corrente passa. ` +
+    (open.length ? `<b class="lim-w">MOS di carica aperto</b> su ${andList(open)}: ${open.length === 1 ? "non prende" : "non prendono"} carica (${open.length === 1 ? "resta" : "restano"} a 0 A, mezzo volt sopra le altre) e finché è così il BMS non bilancia.` : `Adesso sono tutti chiusi.`) + `</p>`;
+}
+/* il bilanciamento a riposo (preparato l'11/12/2026; nel firmware è spento finché l'utente non lo autorizza: senza data.sbal la sezione non
+   c'è). È l'interruttore «Static Balance Opt» del programma del costruttore: il BMS bilancia anche a corrente zero. La scheda manda il comando
+   a una batteria alla volta (POST /api/sbal {bat, on}, solo da casa, uno al minuto), il BMS risponde «ricevuto» ma lo stato non si può
+   rileggere: batteries[].sb = [1 acceso | 2 spento, quando] è l'ultimo comando accettato, e la prova che funziona sono le celle che bilanciano
+   a corrente zero. L'esito in data.sbal.job {st, at, bat, on, msg}. Si tocca ON o OFF e poi si conferma due volte, come per i regolatori */
+let sbArm = null, sbSent = null, sbTickT = 0;
+const sbName = adr => { const bs = (data && data.batteries) || [], i = bs.findIndex((b, a) => (fin(b.addr) ? b.addr : a) === adr); return i >= 0 ? nameOf(bs[i], i) : `Batteria ${adr + 1}`; };
+const sbWhyNot = () => mode === "live" ? "" : "Da fuori casa si guarda soltanto: il comando parte solo da casa, sulla rete della scheda.";
+function sbPhase(){
+  const k = data && data.sbal && data.sbal.job, me = sbSent && Date.now() - sbSent.t < 180e3 ? sbSent : null, cap = m => m.charAt(0).toUpperCase() + m.slice(1);
+  if (sbArm) { const n = Math.max(1, Math.ceil((PS_ARM_MS - (Date.now() - sbArm.at)) / 1000)), nm = esc(sbName(sbArm.adr));
+    return ["arm", sbArm.n < 2 ? `${sbArm.on ? "Accendo" : "Spengo"} il bilanciamento a riposo sulla <b>${nm}</b>? Tocca «Conferma» entro ${n} s.` : `Sicuro? Tocca ancora entro ${n} s: la scheda manda il comando al BMS della <b>${nm}</b>.`]; }
+  if (!me) return null;
+  const nm = esc(sbName(me.adr));
+  if (me.st === "send") return ["wait", "Mando il comando alla scheda…"];
+  if (me.st === "err") return ["bad", `${cap(me.msg)}.`];
+  const r = k && k.at > me.base ? k : null;
+  if (!r || r.st === 1) return ["wait", `La scheda manda il comando al BMS della ${nm}…`];
+  if (r.st === 2) return ["good", `Fatto alle ${hm(r.at)}: il BMS della ${nm} ha risposto «ricevuto». Lo stato non si può rileggere: qui sotto si vede se bilancia a corrente zero.`];
+  return ["bad", `Non riuscito alle ${hm(r.at)}. ${cap(r.msg || "la scheda non l'ha eseguito")}.`];
+}
+function drawSbal(){
+  const sec = $("sbal-sec"), box = $("sbal"); if (!sec || !box) return;
+  const k = data && data.sbal, bs = (data && data.batteries) || [];
+  sec.hidden = !(k && k.ok && bs.length); if (sec.hidden) return;
+  if (sbArm && Date.now() - sbArm.at > PS_ARM_MS) sbArm = null;
+  const not = sbWhyNot(), ph = sbPhase(), busy = ph && ph[0] === "wait", lim = (bs.find(b => b.lim) || {}).lim;
+  const rows = bs.map((b, a) => { const adr = fin(b.addr) ? b.addr : a, st = Array.isArray(b.sb) ? b.sb[0] : 0, at = Array.isArray(b.sb) ? b.sb[1] : 0;
+    const nb = (b.bal || []).filter(Boolean).length, idle = fin(b.i) && Math.abs(b.i) < .5, arm = sbArm && sbArm.adr === adr, dis = not || busy || b.online === false ? " disabled" : "";
+    const when = at > 1e9 ? (midnight(at) === midnight(nowOf(data)) ? ` oggi alle ${hm(at)}` : ` ${[1, 8, 11].includes(new Date(at * 1000).getDate()) ? "l'" : "il "}${new Date(at * 1000).toLocaleDateString("it-IT", { day: "numeric", month: "numeric" })} alle ${hm(at)}`) : "";
+    return `<div class="sb-row${st === 1 ? " on" : ""}${arm ? " arm" : ""}"><i></i><span>${esc(nameOf(b, a))}<small>${b.online === false ? "non risponde" : (st === 1 ? `acceso${when}` : st === 2 ? `spento${when}` : "mai comandato") +
+      "<br>" + (nb ? `<span class="${idle ? "ok" : ""}">${nb === 1 ? "1 cella bilancia" : nb + " celle bilanciano"}${idle ? " a corrente zero" : ""}</span>` : "adesso non bilancia")}</small></span>` +
+      `<span class="sb-seg"><button type="button" data-sb="0" data-a="${adr}" class="${st === 2 ? "is" : ""}"${dis} aria-label="${esc(nameOf(b, a))}: spegni il bilanciamento a riposo">OFF</button>` +
+      `<button type="button" data-sb="1" data-a="${adr}" class="${st === 1 ? "is on" : ""}"${dis} aria-label="${esc(nameOf(b, a))}: accendi il bilanciamento a riposo">ON</button></span></div>`; }).join("");
+  const wait = !sbArm && !busy && k.wait > 0 && !(ph && ph[0] === "good") ? `<p class="ps-msg">Un comando al minuto: il prossimo fra ${k.wait} s.</p>` : "";
+  const h = `<div class="bt-say"><p>Di suo il BMS bilancia solo mentre vede entrare carica: una ventina di minuti al giorno. Con questo interruttore acceso bilancia <b>anche da fermo</b>` +
+      (lim ? `, quando una cella supera ${nf(lim.bv / 1000, 2)} V e dista più di ${nf(lim.bd, 0)} mV dalla più bassa` : "") + `: per questo serve tenere le batterie in cima (float alto, casa su Enel).</p></div>` +
+    (ph ? `<p class="ps-msg ${ph[0]}" aria-live="polite">${ph[1]}</p>` : wait) +
+    (sbArm ? `<div class="ps-act"><button type="button" class="ps-btn" data-sb="cancel">Annulla</button><button type="button" class="ps-btn go armed" data-sb="go">Conferma ${sbArm.n} di 2</button></div>` : "") +
+    `<div class="sb-list">${rows}</div>` +
+    `<p class="ps-foot">${not || "Si tocca ON o OFF su una batteria e si conferma due volte. Il comando parte solo da casa, a una batteria alla volta, uno al minuto, e ogni volta arriva una notifica."} ` +
+    `Il BMS risponde «ricevuto» ma il suo stato non si può rileggere: ON qui vuol dire che l'ultimo comando accettato era «accendi». La prova che funziona è una cella che bilancia a corrente zero.</p>`;
+  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+}
+function sbLoop(){ clearInterval(sbTickT); sbTickT = setInterval(() => { drawSbal(); if (!sbArm) clearInterval(sbTickT); }, 500); }
+async function sbClick(act, adr){
+  if (!data || !data.sbal || sbWhyNot()) return;
+  if (act === "cancel") sbArm = null;
+  else if (act === "go") {
+    if (!sbArm) return;
+    if (sbArm.n < 2) { sbArm.at = Date.now(); sbArm.n = 2; sbLoop(); drawSbal(); return; }
+    const w = sbArm, k = data.sbal.job; sbArm = null;
+    sbSent = { t: Date.now(), base: k && fin(k.at) ? k.at : 0, st: "send", msg: "", adr: w.adr }; drawSbal();
+    try { const r = await bFetch("/api/sbal", { method: "POST", headers: { "Content-Type": "application/json", "X-MyBattery": "1" }, body: JSON.stringify({ bat: w.adr, on: w.on }) });
+      const j = await r.json().catch(() => ({})); if (!j.ok) throw new Error(j.msg || "la scheda non risponde"); sbSent.st = "ok"; }
+    catch (e) { sbSent.st = "err"; sbSent.msg = e.message; }
+  }
+  else { sbArm = { adr, on: act === "1", at: Date.now(), n: 1 }; sbSent = null; sbLoop(); }   // ON o OFF non manda niente: arma la conferma, che scade da sola
+  drawSbal();
+}
+$("sbal").addEventListener("click", e => { const b = e.target.closest("[data-sb]"); if (b && !b.disabled) sbClick(b.dataset.sb, +b.dataset.a); });
 /* il tempo di bilanciamento (2.61, firmware 0.82: batteries[].bal_s secondi da bal_from, bal_d secondi di oggi, per cella). Il BMS dice
    solo quali celle stanno bilanciando, non con quanta corrente (non è nel protocollo né nel manuale): il dato vero è il tempo. Gli Ah tolti
    sono una stima, tempo × la corrente scelta nelle impostazioni (S.balMa), e si scrivono sempre con «circa» */
@@ -6946,7 +7118,7 @@ function drawCellH(){
   const box = $("cellh"); if (!box || !data) return;
   fullPull(); pvbakPull();
   const bs = data.batteries || [], all = fullRows(), rows = all.slice(-12);
-  if (!rows.length) { box.innerHTML = balBy(bs) + limBox(bs, null) + balBox(bs) + `<p class="vocw-empty">${isReal() && !("full_at" in data) ? "Arriva col firmware 0.78: a ogni pieno la scheda segna quanto sono lontane le celle di ogni batteria." : "Si riempie al prossimo pieno: la scheda segna quanto sono lontane le celle di ogni batteria in cima alla carica, e qui si vede se col tempo si avvicinano."}</p>`; return; }
+  if (!rows.length) { box.innerHTML = balBy(bs) + limBox(bs, null) + bmsBox(bs) + balBox(bs) + `<p class="vocw-empty">${isReal() && !("full_at" in data) ? "Arriva col firmware 0.78: a ogni pieno la scheda segna quanto sono lontane le celle di ogni batteria." : "Si riempie al prossimo pieno: la scheda segna quanto sono lontane le celle di ogni batteria in cima alla carica, e qui si vede se col tempo si avvicinano."}</p>`; return; }
   const last = rows[rows.length - 1], lim = S.alDiff || 80, sprd = (r, a) => r[3][a] && r[3][a][0] > 0 ? r[3][a][0] - r[3][a][1] : null;
   const top = Math.max(lim * 1.3, ...rows.flatMap(r => r[3].map((c, a) => sprd(r, a) || 0))), bw = 112 / 12;
   const dur = last[1] >= 60 ? `${Math.floor(last[1] / 60)} h ${String(last[1] % 60).padStart(2, "0")}` : `${last[1]} minuti`;
@@ -6967,7 +7139,7 @@ function drawCellH(){
     : `<p class="vocw-empty">Si misura alla prima scarica profonda dopo un pieno: quando le batterie restano ferme un'ora sotto 51,2 V (di solito dopo uno spegnimento automatico) la tensione dice quanta carica è rimasta, e da lì esce la capacità vera di ognuna.</p>`;
   box.innerHTML = `<p class="note">Quanto sono lontane la cella più alta e la più bassa di ogni batteria in cima alla carica, pieno dopo pieno: una barretta per pieno, la più a destra è l'ultimo. ` +
     `La linea è la soglia di avviso (${lim} mV). Ultimo pieno: ${vDay(last[0])} alle ${hm(last[0])}, ${dur} sopra 55 V, fino a ${nf(last[2] / 100, 2)} V.</p>` +
-    `<div class="ch-list">${list}</div>${balBy(bs)}${limBox(bs, last)}${balBox(bs)}<h3>Capacità vera</h3>${capH}`;
+    `<div class="ch-list">${list}</div>${balBy(bs)}${limBox(bs, last)}${bmsBox(bs)}${balBox(bs)}<h3>Capacità vera</h3>${capH}`;
 }
 
 function drawCabinet(bs, lowSoc){
@@ -7773,6 +7945,7 @@ function navOf(id){
   if (/^tip/.test(id) || id === "go.sun") return { pg: 7 };                            // la pagina Oggi dall'inizio: è tutta il riassunto della giornata
   if (id === "invfc" || id === "go.cb") return { pg: 0, el: "solar" };
   if (id === "go.pvset") return { pg: 2, pvset: true };
+  if (id === "go.sbal") return { pg: 1, el: "sbal-sec" };
   if (id === "go.brd") return { set: "brd" };
   if (id === "go.ntfy") return { set: "set-ntfy" };
   if (id === "cfgsync") return { set: "ao-lk" };
@@ -8264,9 +8437,36 @@ function aoUpPaint(u){
 $("aou-in").addEventListener("pointerdown", e => { e.target.dataset.drag = 1; });
 $("aou-in").addEventListener("input", e => { e.target.dataset.drag = 1; aoUpPaint(+e.target.value); });
 $("aou-in").addEventListener("change", e => { e.stopPropagation(); delete e.target.dataset.drag; S.aoUp = +e.target.value; saveSettings(); fillAoNote(); nightMemo = {}; fc = null; fcAt = 0; if (data) render(mode); });
+/* cosa farà la scheda con la gestione automatica (3.04): la riga sotto l'interruttore, dai conti della scheda (data.ao.au) */
+function drawAoPlan(){
+  const box = $("ao-plan"); if (!box) return;
+  const a = data && data.ao, u = a && a.au, now = data ? nowOf(data) : 0, fwOld = data && data.fw && parseFloat(data.fw) < 1.13;
+  let c = "no", t = "", d = "";
+  if (!S.aoAuto || !S.aoOn) { box.hidden = true; return; }
+  if (!data || mode === "demo") { t = "In attesa della scheda"; d = "Il piano lo fa la scheda: qui compare quando risponde."; }
+  else if (fwOld) { c = "wait"; t = "Serve il firmware 1.13"; d = "Finché la scheda non è aggiornata vale la scelta a mano qui sotto."; }
+  else if (!u) { c = "wait"; t = "In attesa della scheda"; d = "La scheda non ha ancora ricevuto la scelta, o lo stacco automatico è spento."; }
+  else if (u.m === 1 && a.st !== 3) { t = "Conti non possibili"; d = `${u.y === 1 ? "La carica vera non ha un riferimento da una settimana" : "Alla scheda manca il meteo delle ultime ore"}: se stacca, per riattaccare vale la scelta di riserva.`; }
+  else if (u.m === 6 && houseNow() === 1) { c = u.ok ? "go" : "wait"; t = "Casa sul solare";
+    d = u.ok ? `Dai conti le batterie <b>reggono fino al sole che torna</b>${aoLowTxt(u) ? ": " + aoLowTxt(u) : ""}.` : `Dai conti la scheda staccherà <b>${u.lt ? aoWhen(u.lt) : "prima del sole"}</b>${fin(u.lo) ? `, con la carica ${alP(u.lo)}` : ""}.`;
+    if (aoByWx()) d += ` Poco sole in arrivo: adesso stacca <b>${alP(aoLimit() + aoNight())}</b>, ${nf(aoNight(), 0)} punti sopra la soglia.`; }
+  else if (a.st !== 3) { t = "Pronta"; d = "Entra in gioco quando la scheda stacca il solare: da lì decide lei quando riattaccarlo."; }
+  else { const B = aoBack(fc, a, aoLimit(), null); c = u.m === 3 ? "go" : u.m === 1 || (u.m === 2 && !u.go) ? "no" : "wait";
+    t = u.m === 1 ? "Conti non possibili" : u.m === 4 ? "Verso il pieno" : u.m === 5 ? "In pausa" : u.m === 3 ? "Riattacca fra poco" : u.go ? "Riattacca " + aoWhen(u.go) : "Oggi non riattacca";
+    d = B.say.replace(/^Gestione automatica(, <b>verso il pieno<\/b>)?[:.]? ?/, "").replace(/^./, x => x.toUpperCase()); }
+  if (u && fin(u.hk) && u.hk < 12) d += `<small>Consumi della casa imparati per ${u.hk} ore su 24: per le altre usa la media. I conti migliorano con le notti sul solare.</small>`;
+  const h = `<b class="t">${t}</b>${d}`; box.hidden = false; box.className = "ao-plan " + c;
+  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+}
 function fillAoNote(){
   const n = $("ao-note"); if (!n) return;
   fillAoV(); fillAoUp();
+  // 3.04, voluto dall'utente: con la gestione automatica accesa le altre scelte di stacco e riattacco si vedono ma sono oscurate e ferme
+  { const dim = !!(S.aoOn && S.aoAuto), m = $("ao-man"); $("ao-ausub").hidden = !S.aoAuto; m.classList.toggle("dim", dim); m.inert = dim; $("ao-dim-n").hidden = !dim;
+    $("ao-autob").hidden = $("ao-sub3").hidden = !S.aoOn; }
+  $("ao-auto-s").textContent = S.aoAuto ? "Decide la scheda quando staccare e riattaccare, coi suoi conti su meteo e consumi: le altre scelte sono ferme"
+    : "Spenta: stacco e riattacco come li scegli qui sotto";
+  drawAoPlan();
   const v = aoVolt(), off = aoBase(), a = data && data.ao, old = a && a.on && !("vs" in a), li = [];
   $("ao-sub").hidden = !S.aoOn;
   $("ao-chk-s").textContent = S.aoOn ? "Alla soglia spegne lo Shelly: l'ATS porta la casa su Enel prima che l'inverter stacchi"
@@ -8278,8 +8478,12 @@ function fillAoNote(){
       "Spegne comunque se restano entro 1 V dallo stacco per un minuto, o se una cella va sotto 3,00 V per 20 secondi: queste due non danno preavviso.");
     if (old) li.push(`<b>La scheda ha un firmware senza la soglia in volt: finché non lo aggiorni usa la carica (${off}%).</b>`);
     const up = aoUpSet();
-    li.push(up >= 100 ? `La riaccende, solo se l'ha spenta lei, quando col sole le batterie sono <b>tutte al 100%</b> da un'ora (il tempo in cui il BMS pareggia le celle). D'inverno possono volerci giorni: intanto la casa resta su Enel.${data && data.fw && parseFloat(data.fw) < .57 ? " <b>Serve il firmware 0.57: con quello di adesso non riaccende.</b>" : ""}`
-      : up ? `La riaccende, solo se l'ha spenta lei, quando col sole anche la batteria più debole arriva al <b>${up}%</b> e caricano da 10 minuti.${up > S.aoUp ? ` <small>Hai scelto il ${S.aoUp}%, ma sotto la soglia più 3 non riaccende.</small>` : ""}` : "Non la riaccende: lo fai tu dal pulsante.");
+    if (S.aoAuto) li.push(`<b>Stacco in gestione automatica</b>: oltre alla notte la scheda guarda il meteo. Se dopo lo stacco, con la casa su Enel, il sole previsto non basta a tenere le batterie sopra la soglia (l'inverter a vuoto consuma sempre), stacca prima: fino a 15 punti più in alto, mai più tardi di prima.`,
+      `<b>Riattacco in gestione automatica</b>, solo se l'ha spenta lei e col sole. Ogni minuto la scheda fa i conti ora per ora: sole previsto (contato all'85%) meno i consumi della casa che ha imparato. Riattacca quando le batterie resterebbero sopra lo stacco fino al sole che torna, o per 30 ore se resta nuvoloso.`,
+      S.aoFull ? `Se l'ultimo pieno vero è più vecchio di <b>${S.aoFull} giorni</b>, prima di riattaccare aspetta le batterie tutte al 100% da un'ora: è lì che i BMS si ritarano e pareggiano le celle. D'inverno possono volerci giorni; dopo 4 lascia perdere.` : "Non aspetta mai un pieno: d'inverno le batterie possono restare settimane senza pareggiare le celle.",
+      "Se ha riattaccato e deve ristaccare, per 16 ore non riprova. Se le mancano il meteo o la carica vera, vale la scelta di riserva.");
+    li.push((S.aoAuto ? "Di riserva (se alla scheda mancano i dati): " : "") + (t => S.aoAuto ? t[0].toLowerCase() + t.slice(1) : t)(up >= 100 ? `La riaccende, solo se l'ha spenta lei, quando col sole le batterie sono <b>tutte al 100%</b> da un'ora (il tempo in cui il BMS pareggia le celle). D'inverno possono volerci giorni: intanto la casa resta su Enel.${data && data.fw && parseFloat(data.fw) < .57 ? " <b>Serve il firmware 0.57: con quello di adesso non riaccende.</b>" : ""}`
+      : up ? `La riaccende, solo se l'ha spenta lei, quando col sole anche la batteria più debole arriva al <b>${up}%</b> e caricano da 10 minuti.${up > S.aoUp ? ` <small>Hai scelto il ${S.aoUp}%, ma sotto la soglia più 3 non riaccende.</small>` : ""}` : "Non la riaccende: lo fai tu dal pulsante."));
     li.push("Se la riaccendi tu prima, aspetta 3 ore prima di rispegnerla. A ogni manovra ti arriva una notifica" + (S.aoWarn ? `, e una ${(w => w < 60 ? w + " minuti" : w / 60 + (w === 60 ? " ora" : " ore"))(S.aoWarn)} prima: dello stacco, stimata al consumo degli ultimi 15 minuti; del riattacco, alla carica della più debole degli ultimi 15 minuti${data && data.fw && parseFloat(data.fw) < 1.08 ? " (dal firmware 1.08)" : ""}.` : "."));
     if (a && a.st === 3 && fin(a.at)) li.push(`<b>Adesso è spenta dalla scheda</b> (dal ${alWhen(a.at)}).`);
     if (!(data && data.cb)) li.push("<b>Serve lo Shelly collegato alla scheda (firmware 0.46).</b>");
@@ -8287,7 +8491,7 @@ function fillAoNote(){
   // chi ha scritto per ultimo le impostazioni (firmware 0.49: cfg_w = [[t, 0 casa | 1 fuori casa, 1 intere | 0 a voci, versione della app, automatico dopo,
   // dalla 1.01 voci cambiate («*» intere) e riaccensione dopo]])
   const w = data && Array.isArray(data.cfg_w) && data.cfg_w[0];
-  const KN = { aoOn: "stacco", aoV: "soglia", aoUp: "riaccensione", aoWarn: "avviso" }, ks = w && typeof w[5] === "string" && w[5] !== "*" ? w[5].split(",").filter(Boolean) : null;
+  const KN = { aoOn: "stacco", aoV: "soglia", aoUp: "riaccensione", aoAuto: "gestione automatica", aoFull: "pieno", aoWarn: "avviso" }, ks = w && typeof w[5] === "string" && w[5] !== "*" ? w[5].split(",").filter(Boolean) : null;
   const kTxt = ks ? (ks.filter(k => KN[k]).map(k => KN[k]).concat(ks.some(k => !KN[k] && k !== "aoBack" && k !== "aoSoc") ? ["altre voci"] : []).join(", ") || "nessuna voce dello stacco") : "";
   n.innerHTML = `<ul>${li.map(t => `<li>${t}</li>`).join("")}</ul>` +
     (w && fin(w[0]) ? `<small class="ao-who">Ultimo salvataggio sulla scheda: ${alWhen(w[0])}, ${w[1] ? "da fuori casa" : "da casa"}, ${w[3] ? "app " + esc(w[3]) : "app vecchia (fino alla 1.96)"}${w[2] ? ", tutte le voci" : ""} · automatico ${w[4] ? "acceso" : "spento"}${kTxt ? " · cambiate: " + esc(kTxt) : ""}${fin(w[6]) && w[4] ? " · riaccensione " + upTxt(w[6]) : ""}</small>` : "");
@@ -8319,6 +8523,9 @@ function aoSync(){
   if (S.aoOn && a.on) {
     if (fin(a.vs) && fin(S.aoV) && Math.abs(a.vs - S.aoV) >= .05) d.push({ k: "aoV", t: "Soglia", b: nf(a.vs, 1) + " V", m: nf(S.aoV, 1) + " V" });
     if (fin(a.up) && Math.round(a.up) !== Math.round(aoUpSet())) d.push({ k: "aoUp", t: "Riaccensione", b: upTxt(a.up), m: upTxt(aoUpSet()) });
+    if (data.fw && parseFloat(data.fw) >= 1.13) {   // 3.04: la gestione automatica (la scheda dice au solo se è accesa)
+      if (!!a.au !== !!S.aoAuto) d.push({ k: "aoAuto", t: "Gestione automatica", b: a.au ? "accesa" : "spenta", m: S.aoAuto ? "accesa" : "spenta" });
+      else if (a.au && fin(a.au.fd) && a.au.fd !== S.aoFull) d.push({ k: "aoFull", t: "Pieno ogni", b: a.au.fd ? a.au.fd + " giorni" : "mai", m: S.aoFull ? S.aoFull + " giorni" : "mai" }); }
     if (fin(a.warn) && a.warn !== S.aoWarn) d.push({ k: "aoWarn", t: "Avviso prima", b: a.warn ? a.warn + " min" : "mai", m: S.aoWarn ? S.aoWarn + " min" : "mai" });
   }
   const o = d.filter(x => !cfgPend[x.k]);
@@ -8361,6 +8568,7 @@ $("ao-sync").addEventListener("click", e => {
     saveSettings(); toast("Rimando le scelte alla scheda");
   } else {
     d.forEach(x => { if (x.k === "aoOn") S.aoOn = !!a.on; if (x.k === "aoV") S.aoV = a.vs; if (x.k === "aoWarn") S.aoWarn = a.warn;
+      if (x.k === "aoAuto") S.aoAuto = !!a.au; if (x.k === "aoFull") S.aoFull = a.au.fd;
       if (x.k === "aoUp") S.aoUp = a.up >= 100 ? 100 : a.up > 0 ? Math.min(95, Math.max(10, Math.round(a.up / 5) * 5)) : 0; });
     saveSettings(); fillSettings(); nightMemo = {}; fc = null; fcAt = 0;
   }
@@ -8605,7 +8813,7 @@ $("settings").addEventListener("change", e => {
   S[t.name] = +t.value;
   saveSettings();
   if (t.name === "poll") { schedule(); poll(); }
-  if (t.name === "aoWarn" || t.name === "alLow") fillAoNote();
+  if (t.name === "aoWarn" || t.name === "alLow" || t.name === "aoFull") fillAoNote();
   if (t.name === "balMa" && data) render(mode);
   if (t.name === "inv") { fillInvNote(); nightMemo = {}; fc = null; fcAt = 0; if (data) render(mode); }
   if (t.name === "tilt") { if (S.loc) loadWx(true); else relearn(); }
