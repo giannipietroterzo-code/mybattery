@@ -922,6 +922,16 @@ section h2{font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:
 .sb-seg button:disabled{opacity:.35;cursor:default}.sb-seg button:not(:disabled):active{transform:scale(.96)}
 #sbal .ps-btn{letter-spacing:.05em;white-space:nowrap}
 .mos-o{color:var(--warn);font-weight:700}.mos-c{color:var(--good)}
+.bs-chg{color:var(--sun);font-weight:600}.bs-dsg{color:var(--ink)}.bs-idle{color:var(--muted)}
+.bs-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 2px 8px}.bs-nav b{font-size:.9rem;font-weight:600;color:var(--ink)}
+.bs-nav button{width:44px;height:38px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:1.25rem;line-height:1;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.bs-nav button:disabled{opacity:.3;cursor:default}.bs-nav button:not(:disabled):active{transform:scale(.96)}
+@media(max-width:480px){.pv-tab.bs-tab th,.pv-tab.bs-tab td{padding-left:4px;padding-right:4px}.pv-tab.bs-tab th:first-child,.pv-tab.bs-tab td:first-child{padding-left:10px}.pv-tab.bs-tab th:last-child,.pv-tab.bs-tab td:last-child{padding-right:9px}}
+.bs-svg{margin:0 2px;width:calc(100% - 4px)}#cellh .legend{margin:8px 2px 12px;font-size:.78rem}
+.bs-det{margin:0 2px 6px;font-size:.82rem;color:var(--muted)}.bs-det summary{padding:10px 2px;cursor:pointer;color:var(--ink);font-weight:600}
+.bs-list{margin:0;padding:0;list-style:none;background:var(--surface)}.bs-list li{padding:9px 12px;line-height:1.4;color:var(--ink)}.bs-list li+li{border-top:1px solid var(--line)}
+.bs-list time{display:inline-block;min-width:4.9em;font-family:var(--num);font-variant-numeric:tabular-nums;color:var(--muted)}.bs-list b{font-weight:600}.bs-list .lim-w{color:var(--warn)}
+.bs-list small{display:block;margin-top:2px;font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .ps-row>span:first-child small,.ps-v small.now{display:block;font-size:.72rem;font-weight:500;color:var(--muted)}
 .ps-row.was .ps-v small.now,.ps-row.dif>span:first-child small.now{color:var(--warn)}
 .ps-act{display:flex;gap:10px;margin:12px 0 2px}
@@ -2182,7 +2192,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "3.05"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "3.06"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -4000,6 +4010,7 @@ async function remApply(b, fresh){
   if (b.voc && !(fin(b.t) && b.t < remCmdAt)) vocTake(b.voc);
   if (Array.isArray(b.full)) fullTake(b.full);   // l'archivio dei pieni (firmware 0.78)
   if (Array.isArray(b.bald)) baldTake(b.bald);   // il bilanciamento giorno per giorno (firmware 1.10)
+  if (b.bsig && Array.isArray(b.bsig.r)) bsigTake(b.bsig);   // i segnali dei BMS cambio per cambio (firmware 1.15)
   if (Array.isArray(b.pvbak)) pvbakTake(b.pvbak);   // le copie delle impostazioni dei regolatori (firmware 0.90)
   if (Array.isArray(b.wpk)) wpkTake(b.wpk);   // il picco della pala per quarto d'ora (firmware 0.63)
   if (b.pvv && Array.isArray(b.pvv.v)) pvvTake(b.pvv);   // i volt dei pannelli della giornata (firmware 1.03)
@@ -6945,18 +6956,142 @@ function limBox(bs, last){
   }
   return `<h3>Soglie dei BMS</h3>${tab}<p class="note lim-n">${txt}</p>`;
 }
-/* i BMS uno per uno (preparato l'11/12/2026): il nome del firmware (batteries[].ver, letto col 51H) e lo stato dei MOS (batteries[].fet dal 42H:
-   bit 0 carica, bit 1 scarica), tutti e due di sola lettura. Un MOS di carica aperto vuol dire che quella batteria non prende carica: resta a
-   0 A, un diodo sopra le altre, e finché è così il BMS non bilancia */
+/* i BMS uno per uno: il nome del firmware (batteries[].ver, letto col 51H), lo stato dei MOS (batteries[].fet dal 42H: bit 0 carica,
+   bit 1 scarica) e, dal firmware 1.15, come ogni BMS si dichiara (batteries[].sg, i segnali del 42H: vedi BS più sotto). Tutto di sola
+   lettura. Un MOS di carica aperto vuol dire che quella batteria non prende carica: resta a 0 A, un diodo sopra le altre; e il BMS
+   bilancia solo finché si dichiara «in carica» */
 function bmsBox(bs){
-  const L = bs.map((b, a) => fin(b.fet) || b.ver ? { name: nameOf(b, a), ver: b.ver || "", fet: fin(b.fet) ? b.fet : null } : null).filter(Boolean);
+  const L = bs.map((b, a) => fin(b.fet) || b.ver ? { name: nameOf(b, a), ver: b.ver || "", fet: fin(b.fet) ? b.fet : null, sg: fin(b.sg) ? b.sg : null } : null).filter(Boolean);
   if (!L.length) return "";
-  const mos = (f, bit) => f === null ? "–" : f >> bit & 1 ? `<span class="mos-c">chiuso</span>` : `<span class="mos-o">aperto</span>`;
-  const open = L.filter(x => x.fet !== null && !(x.fet & 1)).map(x => esc(x.name)), same = L.every(x => x.ver === L[0].ver);
-  const tab = `<table class="pv-tab"><thead><tr><th>Batteria</th><th>Firmware</th><th>Carica</th><th>Scarica</th></tr></thead><tbody>` +
-    L.map(x => { const m = /^(.*?)\s*(V\d+\.\d+\.\d+.*)$/.exec(x.ver); return `<tr><td>${esc(x.name)}</td><td>${m ? `${esc(m[2])}<small>${esc(m[1])}</small>` : esc(x.ver) || "–"}</td><td>${mos(x.fet, 0)}</td><td>${mos(x.fet, 1)}</td></tr>`; }).join("") + `</tbody></table>`;
-  return `<h3>I BMS: firmware e MOS</h3>${tab}<p class="note lim-n">Il firmware è quello che ogni BMS dichiara${L.some(x => x.ver) ? same ? ": uguale su tutte" : ": <b>non è uguale su tutte</b>" : ""}. Carica e scarica sono i due MOS: chiusi, la corrente passa. ` +
-    (open.length ? `<b class="lim-w">MOS di carica aperto</b> su ${andList(open)}: ${open.length === 1 ? "non prende" : "non prendono"} carica (${open.length === 1 ? "resta" : "restano"} a 0 A, mezzo volt sopra le altre) e finché è così il BMS non bilancia.` : `Adesso sono tutti chiusi.`) + `</p>`;
+  const mos = f => f === null ? "–" : (f & 3) === 3 ? `<span class="mos-c">chiusi</span>` : `<span class="mos-o">${f & 1 ? "scarica aperto" : f & 2 ? "carica aperto" : "aperti"}</span>`;
+  const st = g => g === null ? "–" : `<span class="${g & BS.chg ? "bs-chg" : g & BS.dsg ? "bs-dsg" : "bs-idle"}">${g & BS.chg ? "in carica" : g & BS.dsg ? "in scarica" : "ferma"}</span>` +
+    (g & (BS.full | BS.bal | BS.lim) ? `<small class="${g & BS.full ? "near" : ""}">${[g & BS.full ? "pieno" : "", g & BS.bal ? "bilancia" : "", g & BS.lim ? "limitatore" : ""].filter(Boolean).join(" · ")}</small>` : "");
+  const open = L.filter(x => x.fet !== null && !(x.fet & 1)).map(x => esc(x.name)), same = L.every(x => x.ver === L[0].ver), sig = L.some(x => x.sg !== null);
+  const idle = L.filter(x => x.sg !== null && !(x.sg & (BS.chg | BS.dsg))).length;
+  const tab = `<table class="pv-tab"><thead><tr><th>Batteria</th><th>Firmware</th><th>MOS</th>${sig ? "<th>Si dichiara</th>" : ""}</tr></thead><tbody>` +
+    L.map(x => { const m = /^(.*?)\s*(V\d+\.\d+\.\d+.*)$/.exec(x.ver); return `<tr><td>${esc(x.name)}</td><td>${m ? `${esc(m[2])}<small>${esc(m[1])}</small>` : esc(x.ver) || "–"}</td><td>${mos(x.fet)}</td>${sig ? `<td>${st(x.sg)}</td>` : ""}</tr>`; }).join("") + `</tbody></table>`;
+  return `<h3>I BMS: firmware, MOS e stato</h3>${tab}<p class="note lim-n">Il firmware è quello che ogni BMS dichiara${L.some(x => x.ver) ? same ? ": uguale su tutte" : ": <b>non è uguale su tutte</b>" : ""}. I MOS sono due, carica e scarica: chiusi, la corrente passa. ` +
+    (open.length ? `<b class="lim-w">MOS di carica aperto</b> su ${andList(open)}: ${open.length === 1 ? "non prende" : "non prendono"} carica (${open.length === 1 ? "resta" : "restano"} a 0 A, mezzo volt sopra le altre) e finché è così il BMS non bilancia.` : `Adesso sono tutti chiusi.`) +
+    (sig ? ` «Si dichiara» è lo stato che il BMS dà di sé: bilancia solo finché si dice in carica${idle ? `, e adesso ${idle === L.length ? "nessuna lo fa" : idle === 1 ? "una è ferma" : idle + " sono ferme"}` : ""}.` : "") + `</p>`;
+}
+/* ---------- i segnali dei BMS, cambio per cambio (firmware 1.15, voluto dall'utente il 12/12/2026) ----------
+   La scheda scrive una riga a ogni cambio dei segnali che ogni BMS manda già nel 42H: [t, batteria, prima, dopo, A × 100, V × 100,
+   cella alta mV, cella bassa mV, (indice della alta) × 16 + indice della bassa, maschera delle celle che bilanciano, regolatori letti × 16
+   + fase più alta (0 fermi, 1 mantenimento, 2 boost, 3 equalizzazione)]. prima = dopo è lo stato di partenza dopo un avvio. In casa
+   GET /api/bsig?from=… quando cambia bsig_at, da fuori casa le ultime 700 righe nel pacchetto; il telefono tiene la sua copia. Serve a
+   vedere, a ogni pieno, a che corrente il BMS smette di dirsi «in carica», quando smette di bilanciare e se apre il MOS di carica. */
+const BS = { cmos: 1, dmos: 2, chg: 4, dsg: 8, full: 16, lim: 32, csig: 64, bal: 128 }, BSIG_KEY = "mybattery.bsig", BS_STAGE = ["fermi", "in mantenimento", "in boost", "in equalizzazione"];
+let BSIG = null, bsigSeen = null, bsigBusy = false, bsDay = null;
+const bsigOk = r => Array.isArray(r) && r.length >= 11 && r.every(fin) && r[0] > 1.6e9;
+function bsigTake(j){
+  if (!BSIG) BSIG = (lsGet(BSIG_KEY) || []).filter(bsigOk);
+  if (!j || !Array.isArray(j.r) || !j.r.length) return false;
+  const key = r => r[0] + "|" + r[1] + "|" + r[2] + "|" + r[3], have = new Set(BSIG.map(key)); let ch = false;
+  j.r.forEach(r => { if (bsigOk(r) && !have.has(key(r))) { have.add(key(r)); BSIG.push(r); ch = true; } });
+  if (!ch) return false;
+  BSIG = BSIG.map((r, k) => [r, k]).sort((a, b) => a[0][0] - b[0][0] || a[1] - b[1]).map(x => x[0]).slice(-8000);   // per ora, a parità nell'ordine di arrivo
+  lsSet(BSIG_KEY, BSIG); return true;
+}
+async function bsigPull(){
+  if (!BSIG) bsigTake(null);
+  if (bsigBusy || mode !== "live" || !data || !fin(data.bsig_at) || data.bsig_at === bsigSeen) return;
+  bsigBusy = true; let ch = false;
+  try {
+    let from = BSIG.length ? BSIG[BSIG.length - 1][0] - 90 : 0;       // le righe arrivano in ordine a meno di un minuto: si riparte un po' prima
+    for (let k = 0; k < 8; k++) {
+      const j = await (await bFetch("/api/bsig?from=" + from, { cache: "no-store" })).json();
+      if (bsigTake(j)) ch = true;
+      if (!j.more || !Array.isArray(j.r) || !j.r.length) { bsigSeen = data.bsig_at; break; }
+      from = Math.max(from + 1, j.r[j.r.length - 1][0] - 90);
+    }
+  } catch (e) {}
+  bsigBusy = false;
+  if (ch) drawCellH();
+}
+function demoBsig(){                                  // in demo: ieri, un pieno come quelli veri (in carica che cade, bilanciamento che si ferma, un MOS che si apre)
+  const d0 = dayAdd(midnight(Date.now() / 1000), -1), at = (h, m) => d0 + h * HOUR + m * 60, R = [];
+  [[0, 3631, 3402, 10, 8], [1, 3521, 3471, 3, 12], [2, 3541, 3397, 6, 3], [3, 3530, 3408, 1, 9], [4, 3511, 3449, 14, 5]].forEach(([a, hi, lo, ih, il], n) => {
+    const hl = ih * 16 + il, m = 1 << ih | 1 << (ih + 1) % 16;
+    R.push([at(7, 40 + n), a, 3, 7, 310, 5265, 3294, 3288, hl, 0, 50]);
+    R.push([at(10, 2 + n * 7), a, 7, 135, 1840 - n * 150, 5571 + n, hi - 60, lo - 20, hl, m, 50]);
+    R.push([at(11, 20 + n * 9), a, 135, 131, 48 - n * 3, 5598, hi, lo, hl, m, 50]);
+    R.push([at(11, 22 + n * 9), a, 131, 3, 0, 5598, hi - 2, lo, hl, 0, 50]);
+    if (a === 0 || a === 2) { R.push([at(11, 58 + n), a, 3, 18, 0, 5599, hi - 4, lo + 1, hl, 0, 50]); R.push([at(15, 12 + n), a, 18, 11, -210, 5391, 3372, 3361, hl, 0, 49]); }
+    else R.push([at(15, 5 + n), a, 3, 11, -180, 5342, 3341, 3334, hl, 0, 49]);
+  });
+  return R.sort((a, b) => a[0] - b[0]);
+}
+const bsigRows = () => !isReal() ? demoBsig() : BSIG || (BSIG = (lsGet(BSIG_KEY) || []).filter(bsigOk));
+// per una batteria e un giorno: i tratti [da, a] in cui il segnale `bit` vale `on` (bit 0 = i tratti in cui lo stato si conosce); prima della prima riga nota non si sa niente
+function bsSpans(rows, d0, d1, bit, on){
+  const out = []; let st = null, from = d0;
+  const prev = rows.filter(r => r[0] < d0).pop(); if (prev) st = prev[3];
+  const put = to => { if (st !== null && (!bit || !!(st & bit) === on) && to > from) { const l = out[out.length - 1]; if (l && l[1] >= from) l[1] = to; else out.push([from, to]); } };
+  rows.filter(r => r[0] >= d0 && r[0] < d1).forEach(r => { if (st === null) { st = r[2]; from = r[0]; if (r[2] === r[3]) return; }
+    if (st !== r[2]) { put(r[0]); st = r[2]; from = r[0]; }      // una riga saltata: vale il «prima» di questa
+    put(r[0]); st = r[3]; from = r[0]; });
+  put(d1);
+  return out;
+}
+function bsWords(r){                                  // cosa è cambiato in una riga, in parole
+  if (r[2] === r[3]) return "stato all'avvio della scheda";
+  const x = r[2] ^ r[3], on = b => r[3] & b, w = [];
+  if (x & BS.cmos) w.push(on(BS.cmos) ? "MOS di carica chiuso" : "<b class=\"lim-w\">MOS di carica aperto</b>");
+  if (x & BS.dmos) w.push(on(BS.dmos) ? "MOS di scarica chiuso" : "<b class=\"lim-w\">MOS di scarica aperto</b>");
+  if (x & BS.full) w.push(on(BS.full) ? "<b>protezione di pieno</b>" : "fine della protezione di pieno");
+  if (x & BS.chg) w.push(on(BS.chg) ? "si dichiara in carica" : "<b>non più in carica</b>");
+  if (x & BS.bal) w.push(on(BS.bal) ? "comincia a bilanciare" : "<b>smette di bilanciare</b>");
+  if (x & BS.lim) w.push(on(BS.lim) ? "limitatore di corrente avviato" : "limitatore fermo");
+  if (x & BS.csig) w.push(on(BS.csig) ? "segnale di carica presente" : "segnale di carica assente");
+  if (!w.length && x & BS.dsg) w.push(on(BS.dsg) ? "in scarica" : "non più in scarica");
+  return w.join(", ");
+}
+function sigBox(bs){
+  if (!bs.length) return "";
+  const all = bsigRows(), head = `<h3>Segnali dei BMS, giorno per giorno</h3>`;
+  if (!all.length) return isReal() && !fin(data.bsig_at) ? "" : head + `<p class="vocw-empty">Si riempie da solo: la scheda scrive una riga ogni volta che un BMS cambia stato (in carica, bilanciamento, MOS, pieno), con corrente, tensione e celle di quel momento.</p>`;
+  const now = isReal() ? nowOf(data) : Date.now() / 1000, days = [...new Set(all.map(r => midnight(r[0])))].sort((a, b) => a - b);
+  if (bsDay !== null && !days.includes(bsDay)) bsDay = null;             // bsDay = il giorno scelto a mano; senza, l'ultimo che ha righe
+  const d0 = bsDay === null ? days[days.length - 1] : bsDay, d1 = Math.min(dayAdd(d0, 1), Math.max(now, d0 + 60)), k = days.indexOf(d0), today = now < dayAdd(d0, 1);
+  const A = (r, d = 2) => nf(r[4] / 100, d).replace("-", "−") + " A", Vv = r => nf(r[5] / 100, 2) + " V", hmS = t => new Date(t * 1000).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const B = bs.map((b, a) => { const adr = fin(b.addr) ? b.addr : a, rows = all.filter(r => r[1] === adr), day = rows.filter(r => r[0] >= d0 && r[0] < d1);
+    return { name: nameOf(b, a), rows, day, chg: bsSpans(rows, d0, d1, BS.chg, true), bal: bsSpans(rows, d0, d1, BS.bal, true), open: bsSpans(rows, d0, d1, BS.cmos, false), full: bsSpans(rows, d0, d1, BS.full, true),
+      known: bsSpans(rows, d0, d1, 0, true) }; });
+  // l'asse: da mezz'ora prima del primo cambio a mezz'ora dopo l'ultimo, a ore intere, almeno sei ore
+  const ts = B.flatMap(x => x.day.filter(r => r[2] !== r[3]).map(r => r[0])).concat(B.flatMap(x => [...x.bal, ...x.open, ...x.full].flat()));
+  let t0 = d0, t1 = d1;
+  if (ts.length) { t0 = Math.max(d0, Math.floor((Math.min(...ts) - 1800) / HOUR) * HOUR); t1 = Math.min(Math.ceil(d1 / HOUR) * HOUR, Math.ceil((Math.max(...ts) + 1800) / HOUR) * HOUR);
+    if (t1 - t0 < 6 * HOUR) { const mid = (t0 + t1) / 2; t0 = Math.max(d0, Math.round((mid - 3 * HOUR) / HOUR) * HOUR); t1 = t0 + 6 * HOUR; } }
+  const W = 340, LH = 46, top = 4, Hh = top + B.length * LH + 16, X = t => clamp((t - t0) / (t1 - t0), 0, 1) * W, f1 = x => x.toFixed(1);
+  const bar = (sp, y, h, col, min = 1.2) => sp.map(([a, b]) => b <= t0 || a >= t1 ? "" : `<rect x="${f1(X(a))}" y="${y}" width="${f1(Math.max(min, X(b) - X(a)))}" height="${h}" fill="${col}"/>`).join("");
+  let g = ""; const step = t1 - t0 > 12 * HOUR ? 3 : t1 - t0 > 7 * HOUR ? 2 : 1;
+  for (let t = Math.ceil(t0 / HOUR) * HOUR; t <= t1; t += HOUR) { const hh = new Date(t * 1000).getHours(); if (hh % step) continue; const x = X(t);
+    g += `<line x1="${f1(x)}" x2="${f1(x)}" y1="${top}" y2="${Hh - 16}" stroke="var(--line)" stroke-dasharray="2 3"/><text x="${f1(clamp(x, 10, W - 10))}" y="${Hh - 4}" text-anchor="middle" font-size="9" fill="var(--muted)">${String(hh).padStart(2, "0")}</text>`; }
+  B.forEach((x, n) => { const y = top + n * LH;
+    g += `<text x="0" y="${y + 9}" font-size="9.5" font-weight="700" fill="var(--ink)">${esc(x.name)}</text>` +
+      bar(x.known, y + 14, 7, "var(--line)", 0) + bar(x.chg, y + 14, 7, "var(--sun)") +
+      bar(x.known, y + 23, 7, "var(--line)", 0) + bar(x.bal, y + 23, 7, "#5BC8E8") +
+      bar(x.open, y + 32, 3, "var(--alert)", 2) + bar(x.full, y + 36, 3, "var(--ink)", 2); });
+  if (today && now > t0 && now < t1) g += `<line x1="${f1(X(now))}" x2="${f1(X(now))}" y1="${top}" y2="${Hh - 16}" stroke="var(--muted)"/>`;
+  // la tabella del giorno: fino a quando si è detta in carica (e a che corrente è caduta), fino a quando ha bilanciato, il MOS di carica
+  const mins = sp => sp.reduce((q, [a, b]) => q + (b - a), 0) / 60, tr = B.map(x => {
+    const fall = x.day.filter(r => (r[2] & BS.chg) && !(r[3] & BS.chg)), top1 = fall.filter(r => r[5] >= 5500).pop() || fall.pop(), bEnd = x.day.filter(r => (r[2] & BS.bal) && !(r[3] & BS.bal)).pop(), bm = mins(x.bal);
+    const stillC = x.chg.length && today && x.chg[x.chg.length - 1][1] >= d1 - 1, stillB = x.bal.length && today && x.bal[x.bal.length - 1][1] >= d1 - 1;
+    return `<tr><td>${esc(x.name)}</td>` +
+      `<td>${stillC ? `<span class="bs-chg">adesso sì</span>` : top1 ? `${hm(top1[0])}<small>a ${A(top1)} · ${Vv(top1)}</small>` : x.chg.length ? "–" : x.day.length || x.known.length ? `mai` : "–"}</td>` +
+      `<td>${bm >= .5 ? `${bm >= 90 ? nf(bm / 60, 1) + " h" : nf(bm, 0) + " min"}<small>${stillB ? "sta bilanciando" : bEnd ? `fino alle ${hm(bEnd[0])}` : ""}</small>` : x.known.length ? "niente" : "–"}</td>` +
+      `<td>${x.open.length ? `<span class="mos-o">aperto</span>${x.open.slice(-2).map(([a, b]) => `<small>${hm(a)}–${b >= d1 - 1 && today ? "adesso" : hm(b)}</small>`).join("")}${x.full.length ? `<small class="near">pieno</small>` : ""}` : x.known.length ? `<span class="mos-c">chiuso</span>${x.full.length ? `<small class="near">pieno ${hm(x.full[0][0])}</small>` : ""}` : "–"}</td></tr>`; }).join("");
+  const list = B.flatMap(x => x.day.map(r => [r, x.name])).sort((a, b) => a[0][0] - b[0][0]);
+  const pvS = r => { const n = r[10] >> 4; return n ? `regolatori ${BS_STAGE[r[10] & 3]}` : "regolatori non letti"; };
+  const li = list.map(([r, nm]) => `<li><time>${hmS(r[0])}</time><b>${esc(nm)}</b> ${bsWords(r)}<small>${A(r)} · ${Vv(r)} · cella ${(r[8] >> 4) + 1} a ${nf(r[6] / 1000, 3)} V, cella ${(r[8] & 15) + 1} a ${nf(r[7] / 1000, 3)} V` +
+    (r[9] ? ` · bilancia${[...Array(16)].map((_, c) => r[9] >> c & 1 ? " " + (c + 1) : "").join("")}` : "") + ` · ${pvS(r)}</small></li>`).join("");
+  const dayTxt = t => { const w = new Date(t * 1000).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }); return w.charAt(0).toUpperCase() + w.slice(1); };
+  return head + `<div class="bs-nav"><button type="button" data-bsd="-1" aria-label="Giorno prima"${k > 0 ? "" : " disabled"}>‹</button><b>${dayTxt(d0)}</b><button type="button" data-bsd="1" aria-label="Giorno dopo"${k < days.length - 1 ? "" : " disabled"}>›</button></div>` +
+    `<svg class="prod bs-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Per ogni batteria, durante il giorno: quando il BMS si è dichiarato in carica, quando ha bilanciato e quando ha aperto il MOS di carica">${g}</svg>` +
+    `<p class="legend"><span><i style="background:var(--sun)"></i>Si dichiara in carica</span><span><i style="background:#5BC8E8"></i>Bilancia</span><span><i style="background:var(--alert)"></i>MOS di carica aperto</span><span><i style="background:var(--ink)"></i>Protezione di pieno</span></p>` +
+    `<table class="pv-tab bs-tab"><thead><tr><th>Batteria</th><th>In carica fino a</th><th>Bilancia</th><th>MOS carica</th></tr></thead><tbody>${tr}</tbody></table>` +
+    `<p class="note lim-n">Il BMS bilancia solo finché si dichiara <b>in carica</b>: qui si vede a che corrente smette di dirlo e quanto dopo si ferma il bilanciamento. Un <b>MOS di carica aperto</b> lascia la batteria a 0 A sopra le altre. Sono segnali che i BMS mandano già: la scheda li scrive a ogni cambio, senza chiedere niente in più.</p>` +
+    (list.length ? `<details class="bs-det"><summary>Tutti i cambi del giorno (${list.length})</summary><ol class="bs-list">${li}</ol></details>` : "");
 }
 /* il bilanciamento a riposo (preparato l'11/12/2026; nel firmware è spento finché l'utente non lo autorizza: senza data.sbal la sezione non
    c'è). È l'interruttore «Static Balance Opt» del programma del costruttore: il BMS bilancia anche a corrente zero. La scheda manda il comando
@@ -7018,6 +7153,8 @@ async function sbClick(act, adr){
   else { sbArm = { adr, on: act === "1", at: Date.now(), n: 1 }; sbSent = null; sbLoop(); }   // ON o OFF non manda niente: arma la conferma, che scade da sola
   drawSbal();
 }
+$("cellh").addEventListener("click", e => { const b = e.target.closest("[data-bsd]"); if (!b || b.disabled) return;
+  const days = [...new Set(bsigRows().map(r => midnight(r[0])))].sort((x, y) => x - y), k = (bsDay === null ? days.length - 1 : days.indexOf(bsDay)) + +b.dataset.bsd; if (days[k] !== undefined) { bsDay = k === days.length - 1 ? null : days[k]; drawCellH(); } });
 $("sbal").addEventListener("click", e => { const b = e.target.closest("[data-sb]"); if (b && !b.disabled) sbClick(b.dataset.sb, +b.dataset.a); });
 /* il tempo di bilanciamento (2.61, firmware 0.82: batteries[].bal_s secondi da bal_from, bal_d secondi di oggi, per cella). Il BMS dice
    solo quali celle stanno bilanciando, non con quanta corrente (non è nel protocollo né nel manuale): il dato vero è il tempo. Gli Ah tolti
@@ -7133,9 +7270,9 @@ function balBy(bs){
 }
 function drawCellH(){
   const box = $("cellh"); if (!box || !data) return;
-  fullPull(); pvbakPull();
+  fullPull(); pvbakPull(); bsigPull();
   const bs = data.batteries || [], all = fullRows(), rows = all.slice(-12);
-  if (!rows.length) { box.innerHTML = balBy(bs) + limBox(bs, null) + bmsBox(bs) + balBox(bs) + `<p class="vocw-empty">${isReal() && !("full_at" in data) ? "Arriva col firmware 0.78: a ogni pieno la scheda segna quanto sono lontane le celle di ogni batteria." : "Si riempie al prossimo pieno: la scheda segna quanto sono lontane le celle di ogni batteria in cima alla carica, e qui si vede se col tempo si avvicinano."}</p>`; return; }
+  if (!rows.length) { box.innerHTML = balBy(bs) + limBox(bs, null) + bmsBox(bs) + sigBox(bs) + balBox(bs) + `<p class="vocw-empty">${isReal() && !("full_at" in data) ? "Arriva col firmware 0.78: a ogni pieno la scheda segna quanto sono lontane le celle di ogni batteria." : "Si riempie al prossimo pieno: la scheda segna quanto sono lontane le celle di ogni batteria in cima alla carica, e qui si vede se col tempo si avvicinano."}</p>`; return; }
   const last = rows[rows.length - 1], lim = S.alDiff || 80, sprd = (r, a) => r[3][a] && r[3][a][0] > 0 ? r[3][a][0] - r[3][a][1] : null;
   const top = Math.max(lim * 1.3, ...rows.flatMap(r => r[3].map((c, a) => sprd(r, a) || 0))), bw = 112 / 12;
   const dur = last[1] >= 60 ? `${Math.floor(last[1] / 60)} h ${String(last[1] % 60).padStart(2, "0")}` : `${last[1]} minuti`;
@@ -7156,7 +7293,7 @@ function drawCellH(){
     : `<p class="vocw-empty">Si misura alla prima scarica profonda dopo un pieno: quando le batterie restano ferme un'ora sotto 51,2 V (di solito dopo uno spegnimento automatico) la tensione dice quanta carica è rimasta, e da lì esce la capacità vera di ognuna.</p>`;
   box.innerHTML = `<p class="note">Quanto sono lontane la cella più alta e la più bassa di ogni batteria in cima alla carica, pieno dopo pieno: una barretta per pieno, la più a destra è l'ultimo. ` +
     `La linea è la soglia di avviso (${lim} mV). Ultimo pieno: ${vDay(last[0])} alle ${hm(last[0])}, ${dur} sopra 55 V, fino a ${nf(last[2] / 100, 2)} V.</p>` +
-    `<div class="ch-list">${list}</div>${balBy(bs)}${limBox(bs, last)}${bmsBox(bs)}${balBox(bs)}<h3>Capacità vera</h3>${capH}`;
+    `<div class="ch-list">${list}</div>${balBy(bs)}${limBox(bs, last)}${bmsBox(bs)}${sigBox(bs)}${balBox(bs)}<h3>Capacità vera</h3>${capH}`;
 }
 
 function drawCabinet(bs, lowSoc){
