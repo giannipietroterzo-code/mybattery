@@ -2182,7 +2182,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "3.04"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "3.05"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -2668,7 +2668,7 @@ const SKEY = "mybattery.settings";
 const AL_BOOL = ["alTemp", "alOff", "alFc", "alTip", "alPv", "aoOn", "aoAuto"]; // caselle sì/no (allarmi e, dalla 1.93, lo spegnimento automatico dell'uscita)
 const AZ8 = [["N", 180], ["NE", -135], ["E", -90], ["SE", -45], ["S", 0], ["SO", 45], ["O", 90], ["NO", 135]]; // azimut da sud, + verso ovest
 const OPT = { poll: [2,5,10,30], inv: [46,47,48,49,50], log: [15,30,45,60], tilt: [10,20,30,40,50], alLow: [10,15,20,25,30,35,40], alDiff: [50,80,120], balMa: [50,100,150,200], aoWarn: [0,15,30,60,120], aoFull: [0,7,14] };
-const DEF = { poll: 5, inv: 48, wnd: [[1794878400, null]], log: 30, tilt: 30, alLow: 20, alDiff: 80, balMa: 100, alTemp: true, alOff: true, alFc: true, alTip: true, alPv: true, aoOn: false, aoV: null, aoMarg: 5, aoUp: 40, aoAuto: false, aoFull: 7, aoWarn: 30, aoSoc: null, ir: null, ntfy: "", names: {}, pv: {}, loc: null, rem: null };
+const DEF = { poll: 5, inv: 48, wnd: [[1794878400, null]], log: 30, tilt: 30, alLow: 20, alDiff: 80, balMa: 100, alTemp: true, alOff: true, alFc: true, alTip: true, alPv: true, aoOn: false, aoV: null, aoMarg: 5, aoUp: 40, aoAuto: false, aoFull: 7, hl: null, aoWarn: 30, aoSoc: null, ir: null, ntfy: "", names: {}, pv: {}, loc: null, rem: null };
 let S = loadSettings(), pollTimer = 0;
 function loadSettings(){
   let s = {};
@@ -2686,6 +2686,7 @@ function loadSettings(){
   if (s.aoUp === 0 || s.aoUp === 100 || (Number.isInteger(s.aoUp) && s.aoUp >= 10 && s.aoUp <= 95 && s.aoUp % 5 === 0)) o.aoUp = s.aoUp;
   else if ([0, 10, 20, 30, 100].includes(s.aoBack)) o.aoUp = s.aoBack >= 100 ? 100 : s.aoBack ? Math.min(95, Math.ceil(((o.aoSoc ?? 20) + s.aoBack) / 5) * 5) : 0;
   // la pala eolica (2.18): quando è stata accesa e spenta, [[da, a|null], …] (ultimi 20). Di fabbrica: accesa il 17/11/2026 alle 02:20, detto dall'utente
+  if (Array.isArray(s.hl) && s.hl.length === 24 && s.hl.every(w => fin(w) && w >= 50 && w <= 12000)) o.hl = s.hl.map(w => Math.round(w));   // 3.05: i consumi per ora mandati alla scheda (hlPush)
   if (Array.isArray(s.wnd)) o.wnd = s.wnd.filter(p => Array.isArray(p) && fin(p[0]) && p[0] > 1.7e9 && (p[1] === null || (fin(p[1]) && p[1] > p[0]))).slice(-20).map(p => [Math.round(p[0]), p[1] === null ? null : Math.round(p[1])]);   // la soglia in volt dello spegnimento automatico (1.99)
   if ([3, 5, 10, 15].includes(s.aoMarg)) o.aoMarg = s.aoMarg;                         // il margine in % di prima: serve solo a tradurlo in volt la prima volta
   if (s.rem && /^[A-Za-z0-9_-]{12,64}$/.test(s.rem.t) && /^[A-Za-z0-9_-]{43}$/.test(s.rem.k)) o.rem = { t: s.rem.t, k: s.rem.k };
@@ -2757,7 +2758,7 @@ const alP = n => { n = Math.round(n); return (n === 1 || n === 11 || String(n)[0
 const guardSoc = () => Math.max(aoMean() ?? aoBase(), cutSoc());
 const aoActs = () => { const a = data && data.ao, cb = data && data.cb; return !!(aoLimit() && cb && cb.ok !== false && cb.on !== false && !(a && a.st === 4)); };
 const floorSoc = () => houseNow() && aoActs() ? guardSoc() : cutSoc();
-const SHARED = ["inv", "wnd", "aoOn", "aoV", "aoUp", "aoAuto", "aoFull", "aoWarn", "aoSoc", "log", "tilt", "alLow", "alDiff", "balMa", "alTemp", "alOff", "alFc", "alTip", "alPv", "ntfy", "names", "pv", "loc", "rem", "ir"];
+const SHARED = ["inv", "wnd", "aoOn", "aoV", "aoUp", "aoAuto", "aoFull", "hl", "aoWarn", "aoSoc", "log", "tilt", "alLow", "alDiff", "balMa", "alTemp", "alOff", "alFc", "alTip", "alPv", "ntfy", "names", "pv", "loc", "rem", "ir"];
 let cfgAt = -1, cfgPushT = 0, cfgPulling = false, remSet = false, cfgSentAt = 0;   // cfgSentAt: l'ultima scelta fatta qui (2.88, aoSync)
 // con le impostazioni va anche aoBack, ricavato da aoUp (punti sopra la soglia aoSoc, come lo voleva la app fino alla 2.85): un firmware fino alla 0.98
 // non conosce aoUp e senza aoBack non riaccenderebbe più. Dalla 0.99 vale aoUp
@@ -2776,7 +2777,7 @@ let cfgBase = jclone(sharedOf()), cfgFull = false;
    stata salvata»: il salvataggio non era partito o non era arrivato, e la lettura dopo delle impostazioni della scheda aveva rimesso il suo 20%
    senza dire niente). Restano in memoria anche chiudendo la app, finché la scheda non ha quei valori: ogni lettura delle sue impostazioni le
    rimette sopra e le rimanda da sola, un tentativo al minuto. Cadono dopo 24 ore, o se sulla scheda qualcuno cambia la stessa voce dopo (cfg_w). */
-const PKEY = "mybattery.cfgpend", PEND_SKIP = ["rem", "aoBack", "aoSoc"];   // aoBack e aoSoc si ricavano da aoUp e aoV
+const PKEY = "mybattery.cfgpend", PEND_SKIP = ["rem", "aoBack", "aoSoc", "hl"];   // aoBack e aoSoc si ricavano da aoUp e aoV
 const PEND_NAME = { aoOn: "stacco automatico", aoV: "soglia", aoUp: "riaccensione", aoAuto: "gestione automatica", aoFull: "pieno", aoWarn: "avviso prima" };
 let cfgPend = {}, cfgOkAt = 0, cfgErr = "", cfgFly = false;
 try { const p = JSON.parse(localStorage.getItem(PKEY) || "{}"); if (isObj(p)) cfgPend = p; } catch (e) {}
@@ -5723,6 +5724,22 @@ function pvAvail(t){
     return a + (g && pvIsOff(g) && !(g.fc && g.fc.b > 0 && t >= g.fc.b) ? p.kwp : 0); }, 0);
   return 1 - out / tot;
 }
+/* i consumi per ora del giorno passati alla scheda (3.05, firmware 1.14, voluto dall'utente il 12/12/2026). La gestione automatica conta la notte coi
+   consumi che la scheda impara da sé, ora per ora, solo con la casa sulle batterie: appena accesa non ne ha nessuno. La app invece li ha già (loadBase:
+   abitudini, freddo, ricorrenze): manda le prossime 24 ore, una per ora del giorno, nella voce condivisa «hl»; la scheda le usa per le ore che non ha
+   ancora imparato. Si rimanda solo se la scheda ne ha ancora bisogno (hk < 24) e se un'ora è cambiata di più di un quarto (e di 80 W): niente va e
+   vieni fra telefoni. Non è una scelta dell'utente: non entra fra quelle «in attesa» (PEND_SKIP). */
+let hlTry = 0;
+function hlPush(){
+  const now = Date.now() / 1000, u = data && data.ao && data.ao.au;
+  if (now - hlTry < 600 || !u || !(u.hk < 24) || !canWrite() || !isReal() || !(parseFloat(data.fw) >= 1.14) || !model || !model.prof || !(model.load.hod >= 8)) return;
+  hlTry = now;
+  const t0 = Math.floor(nowOf(data) / HOUR) * HOUR, a = Array(24).fill(NaN);
+  for (let k = 0; k < 24; k++) { const t = t0 + k * HOUR; a[new Date((t + HOUR / 2) * 1000).getHours()] = clamp(Math.round(loadBase(model, t) / 10) * 10, 50, 12000); }
+  if (!a.every(fin)) return;
+  const o = S.hl; if (Array.isArray(o) && a.every((w, h) => Math.abs(w - o[h]) <= Math.max(80, .25 * o[h]))) return;
+  S.hl = a; saveSettings(true); pushShared(true);
+}
 function relearn(){
   model = learn(LOG); fc = null; fcAt = 0; fcNull = false; nightMemo = {};
   if (!stTried) { stTried = true; stLoad(); }
@@ -8454,7 +8471,8 @@ function drawAoPlan(){
   else { const B = aoBack(fc, a, aoLimit(), null); c = u.m === 3 ? "go" : u.m === 1 || (u.m === 2 && !u.go) ? "no" : "wait";
     t = u.m === 1 ? "Conti non possibili" : u.m === 4 ? "Verso il pieno" : u.m === 5 ? "In pausa" : u.m === 3 ? "Riattacca fra poco" : u.go ? "Riattacca " + aoWhen(u.go) : "Oggi non riattacca";
     d = B.say.replace(/^Gestione automatica(, <b>verso il pieno<\/b>)?[:.]? ?/, "").replace(/^./, x => x.toUpperCase()); }
-  if (u && fin(u.hk) && u.hk < 12) d += `<small>Consumi della casa imparati per ${u.hk} ore su 24: per le altre usa la media. I conti migliorano con le notti sul solare.</small>`;
+  if (u && fin(u.hk) && u.hk < 12) d += `<small>Consumi della casa: la scheda ne ha imparate ${u.hk} ore su 24${u.ha > 0 ? `, per altre ${u.ha} usa quelli imparati dalla app` : ""}${u.hk + (u.ha || 0) < 24 ? "; per le restanti la media" : ""}. I conti migliorano con le notti sul solare.</small>`;
+  try { hlPush(); } catch (e) {}
   const h = `<b class="t">${t}</b>${d}`; box.hidden = false; box.className = "ao-plan " + c;
   if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
 }
