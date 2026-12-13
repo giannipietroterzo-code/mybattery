@@ -1,8 +1,8 @@
 {
- "v": "1.7",
- "code": 8,
- "url": "https://github.com/giannipietroterzo-code/mybattery/releases/download/guscio-1.7/MyBattery.apk",
- "size": 73447,
- "sha256": "a37192217efe9f9dbfbb6aad35c6f16d82f47bd4b6e739c80ecba151e8081462",
- "note": "Il tocco su una notifica apre MyBattery sull'avviso che l'ha mandata"
+ "v": "1.8",
+ "code": 9,
+ "url": "https://github.com/giannipietroterzo-code/mybattery/releases/download/guscio-1.8/MyBattery.apk",
+ "size": 85993,
+ "sha256": "dcc15366f63ee24e0392fc9838c5006fb1d33ebf5d122aedf1d9ef9f0e6f7ffc",
+ "note": "Icona nuova: cerchio più largo e fondo scuro come MyMind"
 }
