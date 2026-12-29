@@ -2274,7 +2274,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "3.09"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "3.10"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -5634,6 +5634,17 @@ const elBin = el => Math.min(13, Math.floor(el / 5)), azBin = az => clamp(Math.f
    dal firmware 0.71 col giro dei 5 minuti, potevano avere il contatore indietro di 10 minuti (390 Wh dove dalle batterie ne erano usciti 978).
    Dalla 0.72 il valore c'è solo se a tutti e due i bordi del quarto d'ora il misuratore era in tempo reale */
 const AC_FROM = 1795042800;
+/* come l'inverter passa dall'uscita (acW) all'ingresso dalle batterie (load): ingresso = a × uscita + b, sulle ore P; p0 = l'impianto da solo.
+   3.10: b non sta sotto p0, e quando tocca un limite la pendenza si rifà con quel b. Prima b si fermava a zero e a restava quella della retta che lo
+   voleva negativo: i consumi delle ore misurate uscivano del 6 % più alti (29/12/2026, 25 ore). lo, hi: le uscite viste, fuori da lì è una stima */
+function acFitOf(P, p0){
+  const n = P.length; if (n < 3) return null;
+  const xs = P.map(o => o.acW), lo = Math.min(...xs), hi = Math.max(...xs), lim = a => clamp(a, 1, 1.4);
+  if (n < 8 || hi - lo < 800) return { a: lim(quant(P.map(o => (o.load - p0) / o.acW), .5)), b: p0, n, lo, hi };
+  const sum = q => P.reduce((s, o) => s + q(o), 0), mx = sum(o => o.acW) / n, my = sum(o => o.load) / n;
+  const a = lim(sum(o => (o.acW - mx) * (o.load - my)) / sum(o => (o.acW - mx) ** 2)), b0 = my - a * mx, b = clamp(b0, p0, 400);
+  return { a: b === b0 ? a : lim(sum(o => o.acW * (o.load - b)) / sum(o => o.acW ** 2)), b, n, lo, hi };
+}
 function learn(rows){
   learnSig = planeSig();
   if (rows.length < 2) return null;
@@ -5673,16 +5684,7 @@ function learn(rows){
      nelle ore con la pala accesa, con a = 1,1 e b = l'impianto */
   { const calmH = t => (v => !!v && fin(v.ms) && v.ms < 1.5)(windAt(t + HOUR / 2));   // un'ora di calma vale come un'ora a pala ferma (2.47)
     const P = H.filter(o => o.acW !== null && o.load !== null && (!o.wnd || calmH(o.t)) && o.acW > 150 && o.load > o.acW * .8);
-    const p0 = fin(M.plantW) ? M.plantW : 48; let fit = null;
-    if (P.length >= 3) {
-      const xs = P.map(o => o.acW), span = Math.max(...xs) - Math.min(...xs);
-      if (P.length >= 8 && span >= 800) {
-        const n = P.length, mx = xs.reduce((a, x) => a + x, 0) / n, my = P.reduce((a, o) => a + o.load, 0) / n;
-        const a = clamp(P.reduce((s, o) => s + (o.acW - mx) * (o.load - my), 0) / P.reduce((s, o) => s + (o.acW - mx) ** 2, 0), 1, 1.4);
-        fit = { a, b: clamp(my - a * mx, 0, 400), n };
-      } else fit = { a: clamp(quant(P.map(o => (o.load - p0) / o.acW), .5), 1, 1.4), b: p0, n: P.length };
-    }
-    M.acFit = fit;
+    const p0 = fin(M.plantW) ? M.plantW : 48, fit = M.acFit = acFitOf(P, p0);
     const F = fit || { a: 1.1, b: p0 };
     H.forEach(o => { if (o.acW !== null && (fit || o.wnd)) { o.dcLoad = o.load; o.load = F.a * o.acW + F.b; o.acUsed = true; } });
     M.insight.acHours = H.filter(o => o.acUsed).length;
@@ -6117,11 +6119,19 @@ function nowcast(M, tNow){
 
 /* ---------- previsione in probabilità: 300 giornate possibili con gli errori veri ---------- */
 const capOf = (M, capBms) => M.capWh && Math.abs(M.capWh / capBms - 1) < .3 ? M.capWh : capBms;   // la capacità misurata, se è credibile
+// casa su Enel e riattacco in mano alla scheda (3.10): quante di queste giornate riattaccano entro l'ora fullBy (il tramonto), e quante poi staccano
+// di nuovo entro lowBy (l'alba dopo). Contate sugli stessi percorsi del grafico: a.on dice ora per ora se la casa è sulle batterie
+function backOf(paths, fullBy, lowBy){
+  let p = 0, off = 0;
+  paths.forEach(a => { const i = a.on.findIndex((x, j) => j > 0 && x && !a.on[j - 1]); if (i < 0) return;
+    if (i <= fullBy) p++; if (a.on.some((x, j) => j > i && j <= lowBy && !x)) off++; });
+  return { p: p / paths.length, off: off / paths.length };
+}
 function forecast(t0, soc0, cap, batW){
   const M = model; if (!M || !M.prof) return null;
   if (pvBase(M, t0, true) === null) return null;
   const { arch, nc, draw, pvB, lB } = simCtx(M, t0);
-  const det = runDet(M, t0, soc0, cap, { asFc: true, pvB, lB, nc, batW, ao: aoRule() });
+  const rule = aoRule(), det = runDet(M, t0, soc0, cap, { asFc: true, pvB, lB, nc, batW, ao: rule });
   saveSnapshot(det);
   const R = NIGHT_R, N = 48, paths = simPaths({ ...det, M, t0, soc0, cap, batW, draw }, R), low = floorSoc(), alv = S.alLow;
   const first = test => paths.map(a => { const i = a.findIndex((s, j) => j > 0 && test(s)); return i < 0 ? null : i; });
@@ -6137,7 +6147,8 @@ function forecast(t0, soc0, cap, batW){
   const lowBy = Math.min(N, sunrise(nt[0] ? 1 : sunset(1)) + 2);
   const frac = (arr, lim) => arr.filter(v => v !== null && v <= lim).length / R;
   const etaQ = arr => { const v = arr.filter(x => x !== null); return v.length >= R * .5 ? [quant(v, .2), quant(v, .5), quant(v, .8)] : null; };
-  return { t: det.T, pv: det.P, load: det.L, night: nt, mid, det: det.S, lo, hi, cap, nc, arch, batW, draw,
+  const back = rule && !rule.on && (rule.up || rule.au) ? backOf(paths, fullBy, lowBy) : null;
+  return { t: det.T, pv: det.P, load: det.L, night: nt, mid, det: det.S, lo, hi, cap, nc, arch, batW, draw, back, nt: nightOf({ ...det, t0 }, paths),
     kind: logSrc === "demo" ? "demo" : M.sun && wx ? "meteo" : "media",
     prob: { full: frac(firstFull, fullBy), fullDay, low: frac(firstLow, lowBy), lowPct: low, alreadyLow: soc0 <= low,
       al: frac(firstAl, lowBy), alPct: alv, alAt: etaQ(firstAl), alreadyAl: soc0 <= alv },
@@ -6377,9 +6388,13 @@ function drawForecast(){
   // in probabilità, dalle 300 simulazioni
   const pr = fc.prob, pct = v => v > .99 ? "&gt;99%" : v < .01 ? "&lt;1%" : nf(v * 100, 0) + "%";
   const probs = [`<span class="fc-p"><b>${pct(pr.full)}</b> di arrivare al pieno ${pr.fullDay}</span>`];
-  const nt0 = nightRun(null, fc, houseNow());   // la notte con la casa com'è adesso: la stessa del riquadro
+  // sulle batterie la notte è la stessa del riquadro; su Enel sono le giornate del grafico (3.10: con la casa ferma su Enel diceva «<1% sotto la
+  // soglia» accanto a una linea che, contando il riattacco, scendeva al 21%)
+  const nt0 = houseNow() ? nightRun(null, fc, 1) : fc.nt, bk = houseNow() ? null : fc.back;
   // con la scheda che stacca alla soglia l'inverter non ci arriva: una riga sola
-  if (nt0 && !pr.alreadyLow) { if (houseNow() && aoActs()) probs.push(`<span class="fc-p${nt0.pMar >= .3 ? " warn" : ""}"><b>${pct(nt0.pMar)}</b> che la scheda stacchi il solare (soglia ${guardTxt()}) prima che riprenda la carica</span>`);
+  if (bk) { probs.push(`<span class="fc-p"><b>${pct(bk.p)}</b> che la scheda riattacchi il solare ${pr.fullDay}</span>`);
+    if (bk.off >= .01) probs.push(`<span class="fc-p${bk.off >= .3 ? " warn" : ""}"><b>${pct(bk.off)}</b> che poi lo stacchi di nuovo (soglia ${guardTxt()}) prima che riprenda la carica</span>`); }
+  else if (nt0 && !pr.alreadyLow) { if (houseNow() && aoActs()) probs.push(`<span class="fc-p${nt0.pMar >= .3 ? " warn" : ""}"><b>${pct(nt0.pMar)}</b> che la scheda stacchi il solare (soglia ${guardTxt()}) prima che riprenda la carica</span>`);
     else probs.push(`<span class="fc-p${nt0.pCut >= .2 ? " warn" : ""}"><b>${pct(nt0.pCut)}</b> di arrivare allo stacco (${S.inv} V) prima che riprenda la carica</span>`,
       `<span class="fc-p${nt0.pMar >= .3 ? " warn" : ""}"><b>${pct(nt0.pMar)}</b> di scendere sotto la soglia (${guardTxt()})</span>`); }
   read.innerHTML = l1 + "<br>" + l2 + `<span class="fc-ps">${probs.join("")}</span>`;
@@ -7114,7 +7129,9 @@ const whenW = t => { const d = dayIdx(t, midnight(nowOf(data))); return d <= 0 ?
 function pvInAdv(g){
   const n = esc(pvName(g)), f = g.fc, V = v => "~" + nf(v, 0) + " V";
   if (g.sus && !pvIsOff(g)) return { c: "wait", yes: g.addr, h: `<b>${n}</b> non vede i pannelli: l'hai staccato tu?` };
-  if (!pvIsOff(g)) return f && f.c && f.a === 2 ? { c: "no", h: `<b>${n}</b>: ${whenW(f.at)} ${V(f.v)}, sopra il limite di ${V(f.l)}. Staccalo prima.` } : null;
+  // 3.10: è il caso peggiore (cielo aperto e margine imparato), e a pannelli fermi. All'alba lo sono sempre, a sole alto solo se la carica si ferma
+  if (!pvIsOff(g)) return f && f.c && f.a === 2 ? { c: "no", h: `<b>${n}</b>: ${whenW(f.at)} fino a ${V(f.v)} a pannelli fermi, sopra il limite di ${V(f.l)}. ` +
+    (new Date(f.at * 1000).getHours() < 10 ? "Staccalo prima." : "Succede se le batterie si riempiono o la carica si ferma: nel dubbio staccalo prima.") } : null;
   if (!f) return { c: "", h: `<b>${n}</b> staccato. Senza meteo non so dirti quando ricollegarlo.` };
   const est = !f.c;
   if (f.a === 2) return { c: "no", est, h: `<b>${n}</b>: non ricollegare ora. ${whenW(f.at)[0].toUpperCase() + whenW(f.at).slice(1)} ${V(f.v)}, limite ${V(f.l)}${f.b ? `. Sicuro da ${whenW(f.b)}` : ""}.` };
@@ -9066,7 +9083,7 @@ function drawInv(k){
   const top = Math.max(500, dc || 0, wE || 0), bar = (cls, t, v) => `<div class="inv-row ${cls}"><span>${t}</span><div class="wnd-bar"><i style="--f:${v ? (Math.min(1, v / top) * 100).toFixed(1) : 0}%"></i></div><b>${v !== null ? power(v) : "–"}</b></div>`;
   $("inv-eff").innerHTML =
     (fit ? `<div class="inv-big"><b>${nf(at(1000) * 100, 0)}%</b><span>a 1 kW in uscita · imparato su <b>${fit.n}</b> ore</span></div>` +
-        `<p class="set-note">Per dare 1 kW alla casa prende dalle batterie circa <b>${power(fit.a * 1000 + fit.b)}</b> (a 3 kW rende il ${nf(at(3000) * 100, 0)}%), e <b>${power(fit.b)}</b> se ne vanno comunque: inverter a vuoto e impianto. È il rendimento che usano la stima della pala e i consumi.</p>`
+        `<p class="set-note">Per dare 1 kW alla casa prende dalle batterie circa <b>${power(fit.a * 1000 + fit.b)}</b> (a 3 kW il rendimento è del ${nf(at(3000) * 100, 0)}%), e <b>${power(fit.b)}</b> se ne vanno comunque: inverter a vuoto e impianto.${fit.lo > 1200 ? ` Le ore misurate vanno da ${power(fit.lo)} a ${power(fit.hi)}: sotto è una stima.` : ""} È il rendimento che usano la stima della pala e i consumi.</p>`
       : `<p class="inv-empty">Il rendimento vero lo imparo dal registro: servono <b>tre ore</b> con la casa sulle batterie, senza pala o con calma di vento. Intanto uso <b>${nf(100 / WND_A0, 0)}%</b>, misurato il 19/11.</p>`) +
     (eff !== null ? `<div class="inv-eff inv-chk">${bar("dc", "Entra", dc)}${bar("ac", "Esce (casa)", wE)}</div>` +
         `<p class="set-note">Ultimo minuto: <b>${nf(clamp(eff, 0, 1.2) * 100, 0)}%</b>, perdite circa <b>${power(Math.max(0, dc - wE))}</b>. «Entra» è quello che danno insieme batterie e pannelli: se la pala sta producendo la scheda non la vede, e le perdite vere sono più alte di così.</p>`
@@ -9626,6 +9643,7 @@ const TDY_ICO = {
   wind: '<path d="M12 12v9.5M12 12 6.5 4.5M12 12l8.5-2M12 12l-7 6"/><circle cx="12" cy="12" r="1.6"/>',
   time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>',
   next: '<path d="M3 18.5h18M6.5 18.5a5.5 5.5 0 0 1 11 0M12 6V3.5M12 3.5 9.8 5.7M12 3.5l2.2 2.2M4.6 11.6l1.5 1.5M19.4 11.6l-1.5 1.5"/>' };
+const pvOggi = (pv, D) => { const a = (pv || []).filter(g => fin(g.kwh_today)); return Math.max(D && D.seen ? D.made : -1, a.length ? a.reduce((q, g) => q + g.kwh_today, 0) : -1); };
 function drawToday(k, f){
   const box = $("tdy"); if (!box) return;
   const now = nowOf(data), m0 = midnight(now), M = model, L = houseLive(k), kwh = v => `${nf(v, v < 10 ? 1 : 0)}<small>kWh</small>`;
@@ -9638,6 +9656,9 @@ function drawToday(k, f){
   const cBar = `<span class="tdy-bar"><i style="width:${k.on && fin(k.soc) ? clamp(k.soc, 0, 100).toFixed(0) : 0}%"></i></span>`;
   // sole
   const days = lostDays(M, now), D = days ? days[days.length - 1] : null, pvNow = L.prod;
+  // 3.10: i kWh letti dai regolatori adesso, gli stessi della pagina Pannelli. Il registro arriva ogni quarto d'ora e restava indietro; resta il
+  // più alto dei due, perché un regolatore mai letto dall'avvio manca dal primo conto
+  const pvK = pvOggi(data.pv, D);
   const sSub = (pvNow !== null ? `adesso ${power(pvNow)}` : "regolatori non letti") + (D && D.lost >= .3 ? ` · <b>${nf(D.lost, 1)} kWh</b> non usati` : "") + (pvParz() ? ` · ${esc(pvParz())}` : D && D.buco >= 2 ? ` · mancano ${D.buco} ore di letture` : "");
   // casa
   const Hd = M && M.H ? M.H.filter(o => o.t >= m0) : [], outK = Hd.reduce((a, o) => a + (o.awh || 0), 0) / 1000, outH = Hd.reduce((a, o) => a + (o.amin || 0), 0) / 60;
@@ -9673,7 +9694,7 @@ function drawToday(k, f){
       dV = kwh(same !== null ? same : wh / 1000); dCls = fullAt ? " ok" : down && cutT !== null ? " warn" : "";
       dSub = "di sole previsto · " + (fullAt ? `batterie <b>piene</b> verso le ${hmQ(fullAt)}`
         : down ? (cutT !== null ? `${P.byAo ? "la scheda stacca il solare" : "l'inverter stacca"} alle <b>${hmQ(cutT)}</b>` : `le batterie scendono fino al <b>${nf(mn, 0)}%</b>`)
-        : `le batterie risalgono al <b>${nf(mx, 0)}%</b>`) + (L.on ? "" : " · con la casa com'è adesso"); }
+        : `le batterie risalgono al <b>${nf(mx, 0)}%</b>`) + (L.on ? "" : f.back && f.back.p >= .5 ? " · contando il riattacco della scheda" : " · con la casa com'è adesso"); }
   }
   // la riga in testa
   const nAl = document.querySelectorAll("#alerts > li").length, sp = f ? spareOf(f, now) : null;
@@ -9687,7 +9708,7 @@ function drawToday(k, f){
     tile("home" + (L.on ? " on" : ""), 6, "home", "Casa", hV, hSub) +
     tile("bat", 1, "bat", "Carica", k.on && fin(k.soc) ? `${nf(k.soc, 0)}<small>%</small>` : "–", cSub, cBar) +
     tile("time" + aCls, 3, "time", "Autonomia", aV, aSub) +
-    tile("sun", 2, "sun", "Sole di oggi", D && D.seen ? kwh(D.made) : pvNow !== null ? big(pvNow) : "–", D && D.seen ? sSub : pvNow !== null ? "adesso · i kWh di oggi arrivano col registro" : sSub) +
+    tile("sun", 2, "sun", "Sole di oggi", pvK >= 0 ? kwh(pvK) : pvNow !== null ? big(pvNow) : "–", pvK >= 0 ? sSub : pvNow !== null ? "adesso · i kWh di oggi arrivano col registro" : sSub) +
     tile("wind", 5, "wind", "Pala di oggi", wV, wSub) +
     tile("tom" + dCls, 3, "next", "Domani", dV, dSub) + `</div>` + top;
   if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
