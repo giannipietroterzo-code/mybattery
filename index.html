@@ -2274,7 +2274,7 @@ async function bFetch(url, opt, ms){
   try { return await Promise.race([read, late]); } finally { clearTimeout(t); }
 }
 const DAY = 86400;
-const APP_VERSION = "3.10"; // da cambiare insieme a VERSION in sw.js
+const APP_VERSION = "3.11"; // da cambiare insieme a VERSION in sw.js
 
 /* ---------- testi degli avvisi (codici prodotti dal firmware) ---------- */
 const MSG = {
@@ -3287,7 +3287,7 @@ function cbPhase(c){       // la fase da mostrare: [classe, etichetta, testo] o 
     return ["arm", "Non attribuibile", `La scheda ha preso il comando ${S(me.on)}, ma non riporta l'esito del tuo: com'è finito non si può dire.${altro} ${Ad}.`];
   }
   const a = data && data.ao;
-  if (a && a.st === 3 && !a.rq && !c.on && fin(a.at) && !(k && (k.st === 1 || k.st === 3) && now - k.at < 60)) return ["arm", "Automatico", `Spenta dalla scheda il ${alWhen(a.at)}: ${a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, vicine allo stacco` : a.why === "vera" ? `carica vera al ${nf(a.sc, 1)}%` : a.why === "notte" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per la notte` : a.why === "meteo" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per i giorni di nuvole previsti` : a.why === "eta" ? `carica vera al ${nf(a.sc, 1)}%, col margine per il riferimento vecchio` : a.why === "soglia" && fin(a.vr) ? `a riposo ${nf(a.vr, 1)} V` : `batterie al ${nf(a.sc, 0)}%`}.${a.dq ? " Riattacco sospeso." : a.on === false ? "" : (u => u >= 100 ? " Si riaccende col sole quando le batterie sono tutte al 100% da un'ora." : u ? ` Si riaccende col sole quando anche la più debole arriva al ${Math.round(u)}%.` : "")(aoUpBoard(a))}`];
+  if (a && a.st === 3 && !a.rq && !c.on && fin(a.at) && !(k && (k.st === 1 || k.st === 3) && now - k.at < 60)) return ["arm", "Automatico", `Spenta dalla scheda il ${alWhen(a.at)}: ${a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, vicine allo stacco` : a.why === "vera" ? `carica vera al ${nf(a.sc, 1)}%` : a.why === "notte" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per la notte` : a.why === "meteo" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per i giorni di nuvole previsti` : a.why === "eta" ? `carica vera al ${nf(a.sc, 1)}%, col margine per il riferimento vecchio` : a.why === "basso" ? BASSO : a.why === "soglia" && fin(a.vr) ? `a riposo ${nf(a.vr, 1)} V` : `batterie al ${nf(a.sc, 0)}%`}.${a.dq ? " Riattacco sospeso." : a.on === false ? "" : (u => u >= 100 ? " Si riaccende col sole quando le batterie sono tutte al 100% da un'ora." : u ? ` Si riaccende col sole quando anche la più debole arriva al ${Math.round(u)}%.` : "")(aoUpBoard(a))}`];
   if (k && k.src === 2 && k.st === 2 && k.on && now - k.at < 3600) return ["good", "Automatico", `ON dopo la richiesta della scheda delle ${hm(k.at)}: batterie ricaricate.`];
   if (k && now - k.at < (k.st === 1 ? 180 : 60)) return cbStep(k, false, cur);
   return null;
@@ -3486,6 +3486,7 @@ function autonomy(k, f){
 // tensione, e la batteria più debole secondo il suo BMS non conta (2.75, firmware 0.91; il 25/11/2026 l'avviso diceva «tra 0 minuti» con la Master
 // al 15% per il suo BMS e la tensione a riposo ancora un volt sopra la soglia)
 const aoByV = () => !!(data && data.ao && fin(data.ao.vs));
+const BASSO = "vicino alla soglia, in un momento di consumo basso";   // stacco anticipato (firmware 1.19), nella pagina Pannelli e negli avvisi
 const aoLimit = () => { const a = data && data.ao; if (!(a ? a.on : S.aoOn) || !(a || (data && data.cb))) return null; const v = aoByV() ? clamp(ocvSoc(a.vs), 5, 60) : a && fin(a.soc) && a.soc >= 5 ? a.soc : S.aoSoc; return fin(v) ? v : null; };
 /* La batteria più debole (dalla 2.03 e dal firmware 0.55; il 15/11/2026 la scheda ha spento con la media al 43% perché la Batteria 3 era al 15%):
    quella con la carica più bassa adesso, qualunque sia. Le sue celle cedono quando LEI arriva alla soglia, quindi per la media la soglia vera
@@ -3804,7 +3805,8 @@ function drawSolar(k, f){
       soglia: fin(ao.vr) ? `a riposo erano a ${nf(ao.vr, 1)} V, sotto la soglia` : "la tensione a riposo era sotto la soglia", vera: `la carica vera era al ${nf(ao.sc, 1)}%, sotto il ${nf(lim, 0)}%`,
       notte: `la carica vera era al ${nf(ao.sc, 1)}% e l'inverter resta acceso a vuoto fino al sole: staccando più tardi, al mattino le batterie sarebbero sotto la soglia (${fin(ao.vs) ? nf(ao.vs, 1) + " V, " : ""}${nf(lim, 0)}%)`,
       meteo: `la carica vera era al ${nf(ao.sc, 1)}% e il meteo dà poco sole nei prossimi giorni: con l'inverter acceso a vuoto, staccando più tardi le batterie sarebbero scese sotto la soglia (${fin(ao.vs) ? nf(ao.vs, 1) + " V, " : ""}${nf(lim, 0)}%) prima di risalire`,
-      eta: `la carica vera era al ${nf(ao.sc, 1)}% e il suo ultimo riferimento (un pieno o un riposo) era vecchio di più di un giorno (senza riferimenti il conto può scivolare, e la scheda tiene un margine che cresce col tempo)` }[ao.why] || "le batterie erano vicine allo stacco";
+      eta: `la carica vera era al ${nf(ao.sc, 1)}% e il suo ultimo riferimento (un pieno o un riposo) era vecchio di più di un giorno (senza riferimenti il conto può scivolare, e la scheda tiene un margine che cresce col tempo)`,
+      basso: "erano quasi alla soglia e la casa prendeva poco: la scheda ha anticipato di poco, per non staccare durante un picco" }[ao.why] || "le batterie erano vicine allo stacco";
     // la riaccensione aspetta sempre la più debole secondo il suo BMS (firmware 0.56), anche con la soglia in volt; con la gestione automatica
     // (3.04) la decide il piano della scheda: tutte le frasi stanno in aoBack
     const B = aoBack(f, ao, lim), rn = riaccNo(), sosp = ao.dq && !(cbOk && cb.on), back = N.w === "old" ? AO_FERMA.old : sosp ? "Il riattacco automatico è <b>sospeso</b>. " + (rn ? rn.d : atsOpen() ? ATS_TU : "Non si può sapere se l'ha spento lei o qualcun altro. La riaccendi tu dal pulsante quando vuoi.") : B.say, bt = rn && (sosp || N.k === "man") ? "in attesa" : sosp ? "a mano" : N.w ? "in attesa" : B.bt;
@@ -3848,7 +3850,8 @@ function drawSolar(k, f){
         (fin(aoHab) ? ` Coi consumi soliti sarebbe ${ora(aoHab)}.` : "")
       : `Coi consumi soliti ${hab ? "e il sole previsto " : "al buio "}la scheda spegnerebbe l'uscita <b>${ora(aoAt)}</b>, ` + (o.why === "volt" ? `per un picco di consumo con le batterie già basse.` : limT)) +
       (fin(cutAt) && cutAt - aoAt > 900 ? ` L'inverter da solo staccherebbe ${ora(cutAt)}: la casa andrebbe su Enel <b>${dur((cutAt - aoAt) / HOUR)} prima</b>, con le batterie meno tirate.` : "") +
-      (aoRate ? "" : o.split ? spTxt(o.split) : o.early && aoAt - o.early > 1.5 * HOUR ? ` Una volta su cinque (giornata pesante o meno sole) già ${ora(o.early)}.` : "");
+      (aoRate ? "" : o.split ? spTxt(o.split) : o.early && aoAt - o.early > 1.5 * HOUR ? ` Una volta su cinque (giornata pesante o meno sole) già ${ora(o.early)}.` : "") +
+      (fin(ao.bs) && vivi() && !staccoNo() ? ` Ci siamo quasi: se la casa scende <b>sotto ${power(ao.bs)}</b> per qualche secondo stacca subito, così l'interruttore non lavora durante un picco.` : "");   // 1.19: ao.bs c'è solo mentre cerca il momento buono
   } else if (fin(cutAt)) {
     d = `Coi consumi soliti ${hab ? "e il sole previsto " : ""}l'inverter staccherebbe <b>${ora(cutAt)}</b>, poi l'ATS dovrebbe portare la casa su Enel` + (fin(sunAt) ? ` fino a quando i pannelli ricaricano.` : ".") +
       (!hab ? "" : a.split ? spTxt(a.split) : a.early && cutAt - a.early > 1.5 * HOUR ? ` Una volta su cinque (giornata pesante o meno sole) già ${ora(a.early)}.` : "") + (lim && !aoCan ? "" : !lim ? " <small>Con lo spegnimento automatico (Impostazioni) la scheda la porterebbe su Enel prima.</small>" : "");
@@ -3939,7 +3942,9 @@ const guardTxt = () => { const v = aoVs(), l = aoLimit(), w = l ? aoWeak() : nul
 const aoBase = () => fin(S.aoSoc) ? S.aoSoc : Math.round(ocvSoc(aoVolt()));
 // la carica a cui la scheda riaccende: 0 mai, 100 «al 100%», se no la scelta ma mai sotto la soglia + 3 (come aoUpAt del firmware 1.00; il firmware 0.99 tiene + 5).
 // aoUpBoard: quella che la scheda dice (ao.up dalla 0.99; fino alla 0.98 ao.back, punti sopra la soglia ao.soc); aoUpSet: quella delle impostazioni
-const upOf = (u, base) => u >= 100 ? 100 : u > 0 ? Math.max(u, Math.round(base) + 3) : 0;
+const upOf = (u, base, pt = 3) => u >= 100 ? 100 : u > 0 ? Math.max(u, Math.round(base) + pt) : 0;
+// quanti punti sopra il limite deve tornare la carica per riattaccare: 3, o 5 dopo uno stacco anticipato per consumo basso (aoTornaPt nel firmware 1.19)
+const tornaPt = ao => ao && ao.st === 3 && ao.why === "basso" ? 5 : 3;
 const aoUpBoard = a => !a ? 0 : fin(a.up) ? a.up : a.back >= 100 ? 100 : a.back > 0 ? a.soc + a.back : 0;
 const aoUpSet = () => upOf(S.aoUp, aoBase());
 /* la gestione automatica del riattacco (3.04, firmware 1.13, voluta dall'utente il 12/12/2026). La decide la scheda e la app la racconta: data.ao.au =
@@ -4023,7 +4028,7 @@ function aoPiano(f, ao, lim){
       say: at ? `Gestione automatica: la riattacca <b>${aoWhen(at)}</b>, dopo 10 minuti col sole. Dai conti della scheda le batterie reggono la casa fino al sole che torna a partire ${aoWhen(da).replace(/alle (?=\S+$)/, "dalle ")}${low ? ` (${low})` : ""}.`
         : "Gestione automatica: col sole previsto le batterie <b>non reggerebbero</b> la casa fino al sole che torna. Nelle prossime 36 ore non la riattacca; intanto si caricano." };
   }
-  const up = upOf(aoUpBoard(ao), lim), fb = ao && ao.au && ao.au.m === 1 ? `La gestione automatica adesso non può fare i conti (${ao.au.y === 1 ? "la carica vera non ha un riferimento da una settimana" : "alla scheda manca il meteo delle ultime ore"}): vale la scelta a mano. ` : "";
+  const up = upOf(aoUpBoard(ao), lim, tornaPt(ao)), fb = ao && ao.au && ao.au.m === 1 ? `La gestione automatica adesso non può fare i conti (${ao.au.y === 1 ? "la carica vera non ha un riferimento da una settimana" : "alla scheda manca il meteo delle ultime ore"}): vale la scelta a mano. ` : "";
   if (up <= 0) return { up: 0, at: null, lab: "a mano", lab2: "dal tasto", bt: "a mano", cond: "", say: fb + (n => n ? "Non la riaccende da sola. " + n.d : atsOpen() ? "Non la riaccende da sola. " + ATS_TU : "Non la riaccende da sola: lo fai tu dal pulsante quando vuoi.")(riaccNo()) };
   const full = up >= 100, wb = aoWeak(), att = full ? HOUR : 600, da = st ? st - att : aoBackAt(f, up, wb && wb.gap ? wb : null), at = dopo(da, att), ora = fin(da) && da <= now + 60;
   const base = fb + (full ? `La riaccende col sole quando le batterie sono <b>tutte al 100%</b> da un'ora${wb ? ` (la più indietro è la <b>${esc(wb.name)}</b>, ${alP(wb.soc)})` : ""}` : wb ? `La riaccende col sole quando anche la più debole (<b>${esc(wb.name)}</b>, adesso ${alP(wb.soc)}) arriva al <b>${nf(up, 0)}%</b>` : `La riaccende col sole quando le batterie arrivano al <b>${nf(up, 0)}%</b>`);
@@ -5953,13 +5958,13 @@ function aoRule(){
   // 3.04: con la gestione automatica la riaccensione la decidono i conti (integrate li rifà sulla previsione della app): verso il pieno la
   // prima volta, il freno delle 16 ore, se no «regge fino al sole che torna»
   const au = a.au && a.au.m >= 2 ? { full: a.au.m === 4 ? 1 : 0, wait: a.au.m === 5 && fin(a.back_at) ? Math.max(0, Math.ceil((a.back_at + 16 * HOUR - nowOf(data)) / HOUR)) : 0 } : null;
-  return { on: on ? 1 : 0, lim, up: upOf(aoUpBoard(a), lim), au };
+  return { on: on ? 1 : 0, lim, up: upOf(aoUpBoard(a), lim, tornaPt(a)), pt: tornaPt(a), au };
 }
 /* ---------- simulazioni: un solo integratore, per la previsione a 48 ore e per la notte ----------
    Un percorso della carica ora per ora: e = sole × fp − consumi × fl (fx: i fattori di quel percorso, null = il centrale); vicino al pieno la
    carica si accetta solo in parte; la prima ora tiene conto di quello che succede adesso (batW). */
 function integrate(inp, fx){
-  let s = inp.soc0; const a = [s], ao = inp.ao; let on = ao ? ao.on : 1, okH = 0, auFull = ao && ao.au ? ao.au.full : 0; if (ao) a.on = [];
+  let s = inp.soc0; const a = [s], ao = inp.ao; let on = ao ? ao.on : 1, okH = 0, auFull = ao && ao.au ? ao.au.full : 0, pt = ao && ao.pt || 3; if (ao) a.on = [];   // pt: i punti sopra il limite per il primo riattacco (5 dopo un anticipo), poi 3
   // la gestione automatica (3.04), gli stessi conti di aoRun nel firmware: dall'ora j con la carica x, sole all'85 % meno i consumi; regge se resta
   // 2 punti sopra lo stacco fino al sole che torna dopo il buio, o per 30 ore
   const holds = (j, x) => { let dark = false;
@@ -5976,12 +5981,12 @@ function integrate(inp, fx){
     if (i === 0 && fin(inp.batW)) e = .5 * e + .5 * inp.batW;
     s = clamp(s + e / inp.cap * 100, 0, 100); a.push(s);
     if (ao) {   // la scheda: spegne alla soglia, riaccende col sole alla carica scelta (al 100 %: dopo un'ora piena)
-      const l = ao.lim + (ao.nt ? ao.nt[i] : 0);   // 3.01: la soglia più la notte; la riaccensione chiede anche 3 punti sopra questo limite
-      if (on && s <= l) { on = 0; okH = 0; }
-      else if (!on && ao.au) { const ok = inp.P[i] > 100 && (auFull ? s >= 99 : i >= ao.au.wait && s >= l + 3 && holds(i + 1, s));
-        if (!ok && !auFull && inp.P[i] > 100 && i >= ao.au.wait && s >= 99.5 && s >= l + 3) a.nr = 1;
+      const l = ao.lim + (ao.nt ? ao.nt[i] : 0);   // 3.01: la soglia più la notte; la riaccensione chiede anche 3 punti sopra questo limite (5 la prima volta dopo un anticipo)
+      if (on && s <= l) { on = 0; okH = 0; pt = 3; }
+      else if (!on && ao.au) { const ok = inp.P[i] > 100 && (auFull ? s >= 99 : i >= ao.au.wait && s >= l + pt && holds(i + 1, s));
+        if (!ok && !auFull && inp.P[i] > 100 && i >= ao.au.wait && s >= 99.5 && s >= l + pt) a.nr = 1;
         okH = ok ? okH + 1 : 0; if (okH >= (auFull ? 2 : 1)) { on = 1; auFull = 0; } }
-      else if (!on && ao.up) { okH = inp.P[i] > 100 && (ao.up >= 100 ? s >= 99 : s >= Math.max(ao.up, l + 3)) ? okH + 1 : 0; if (okH >= (ao.up >= 100 ? 2 : 1)) on = 1; }
+      else if (!on && ao.up) { okH = inp.P[i] > 100 && (ao.up >= 100 ? s >= 99 : s >= Math.max(ao.up, l + pt)) ? okH + 1 : 0; if (okH >= (ao.up >= 100 ? 2 : 1)) on = 1; }
     }
   }
   return a;
@@ -6508,7 +6513,7 @@ function openAlert([code, sev, who, at, coda], bs, k, f){
   if (code === "AO_UP") { const [t, d] = aoUpNow(f); return { id: "o" + code + who, sev: "news", who: "Solare", at, t, d }; }   // buona notizia, in verde: «In arrivo»
   if (code === "CB_AUTO") {   // non è una protezione del BMS: è la scheda che ha fatto quello che le hai chiesto. Col motivo vero e la riaccensione della scheda
     const a = data.ao || {}, u = aoUpBoard(a);
-    const why = a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, a un passo dallo stacco` : a.why === "vera" ? `carica vera al ${nf(a.sc, 1)}%` : a.why === "notte" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per la notte` : a.why === "meteo" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per i giorni di nuvole previsti` : a.why === "eta" ? `carica vera al ${nf(a.sc, 1)}%, col margine per il riferimento vecchio` : a.why === "soglia" && fin(a.vr) ? `a riposo ${nf(a.vr, 1)} V, sotto la soglia` : "batterie alla soglia";
+    const why = a.why === "cella" ? `una cella a ${nf(a.mv / 1000, 2)} V` : a.why === "volt" ? `batterie a ${nf(a.v, 1)} V, a un passo dallo stacco` : a.why === "vera" ? `carica vera al ${nf(a.sc, 1)}%` : a.why === "notte" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per la notte` : a.why === "meteo" ? `carica vera al ${nf(a.sc, 1)}%, quanto serve per i giorni di nuvole previsti` : a.why === "eta" ? `carica vera al ${nf(a.sc, 1)}%, col margine per il riferimento vecchio` : a.why === "basso" ? BASSO : a.why === "soglia" && fin(a.vr) ? `a riposo ${nf(a.vr, 1)} V, sotto la soglia` : "batterie alla soglia";
     return { id: "o" + code + who, sev: "alarm", who: "Solare", at, t: "Staccato dalla scheda", d: `${why[0].toUpperCase() + why.slice(1)}. L'ATS dovrebbe aver portato la casa su Enel. ` + (aoAu(a) ? (a.au.m === 4 ? "Riaccende lei col sole, dopo un pieno vero di un'ora." : "Riaccende lei col sole, quando dai suoi conti le batterie reggono fino al sole che torna.") : u >= 100 ? "Riaccende col sole quando le batterie sono tutte al 100% da un'ora." : u ? `Riaccende col sole quando la più debole arriva al ${Math.round(u)}%.` : cbS && cbS.on === false ? riaccTx("Riaccendila tu dal pulsante.") : "Da sola non la riaccende.") };
   }
   const b = who >= 0 && who < 10 ? bs[batIx(who)] : null, g = who >= 10 && Array.isArray(data.pv) ? data.pv.find(x => x.addr === who - 10) : null, inv = data.inv || {};
